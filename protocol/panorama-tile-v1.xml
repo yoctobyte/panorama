@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<protocol name="panorama_tile_v1">
+  <copyright>
+    Copyright (c) 2026 the Panorama authors. MIT licence (LICENSE).
+  </copyright>
+  <description summary="where Panorama shows a window (IDEAS 89)">
+    A native mirror of the grid state API ($PANORAMA_STATE, docs/TECH.md):
+    for one of the client's own toplevels, the same line the socket says
+    about it ("win id=.. state=.. tile=WxH ..."), again whenever it
+    changes. The socket stays the reference; this is optional, for apps
+    that want to know without a socket (a video that pauses as a small
+    tile, a game that lowers its frame rate).
+  </description>
+
+  <interface name="panorama_tile_manager_v1" version="1">
+    <request name="destroy" type="destructor"/>
+    <request name="get_tile">
+      <description summary="follow one toplevel">
+        The tile sends the toplevel's current line at once if it is
+        mapped, then each change.
+      </description>
+      <arg name="id" type="new_id" interface="panorama_tile_v1"/>
+      <arg name="toplevel" type="object" interface="xdg_toplevel"/>
+    </request>
+  </interface>
+
+  <interface name="panorama_tile_v1" version="1">
+    <request name="destroy" type="destructor"/>
+    <event name="state">
+      <description summary="the state line">
+        One line, as the state socket gives it for this window: space
+        separated key=value fields, the same keys and meanings.
+      </description>
+      <arg name="line" type="string"/>
+    </event>
+  </interface>
+</protocol>

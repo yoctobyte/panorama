@@ -1,0 +1,102 @@
+# Theme: Ubuntu with GNOME in colours, shapes and places. Style
+# only: no Ubuntu or Canonical logos. `panorama-theme wants ubuntu`.
+name: Ubuntu style
+description: a top bar, a dock on the left, rounded dark panels, an orange accent
+license: CC0 (this file)
+references:
+  - https://ubuntu.com/desktop
+requires: [Yaru icon, cursor and GTK themes, Ubuntu font (UFL)]
+
+color:
+  desktop: "#2c001e"
+  surface: "#242424"
+  surface_alt: "#303030"
+  border: "#3c3c3c"
+  hover: "#3c3c3c"
+  pressed: "#4a4a4a"
+  text: "#ffffff"
+  text_dim: "#ffffffb3"
+  text_disabled: "#858585"
+  danger: "#ff7b63"
+  warn: "#f8e45c"
+  ok: "#57e389"
+  # A deeper Yaru orange keeps white selected labels readable. The bright
+  # orange remains on focus rings and slider fills.
+  accent: "#b83c12"
+  accent_text: "#ffffff"
+font:
+  ui: Ubuntu
+  mono: Ubuntu Mono
+shape:
+  radius: 12
+  shadow: soft
+  shadow_offset: 6
+desktop:
+  background: { gradient: ["#77216f", "#2c001e"], direction: vertical }
+
+focus:
+  outline: "#e95420"
+
+# widgets
+item:
+  radius: 6
+button:
+  radius: 8
+toggle:
+  radius: 8
+field:
+  radius: 8
+  accent: "#e95420"
+  focused: { border_width: 2, border: "#e95420" }
+row:
+  active: { fg_dim: "#ffffff" }
+slider:
+  accent: "#e95420"
+scrollbar:
+  accent: "#858585"
+  hover: { accent: "#aaaaaa" }
+badge:
+  bg: "#3c3c3c"
+  fg: "#ffffff"
+tooltip:
+  bg: "#161616"
+  fg: "#ffffff"
+  radius: 6
+titlebar:
+  bg: "#242424"
+  fg: "#bbbbbb"
+  height: 46
+  radius: 10
+  focused: { bg: "#303030", fg: "#ffffff" }
+frame_button:
+  radius: 99
+  hover: { bg: "#4a4a4a" }
+
+frame:
+  mode: app            # GNOME apps draw their own header bars
+
+skin:
+  topbar: dock north 32
+  activities: in topbar left
+  search: popup centre
+  sidebar: dock west 64
+  favourites: in sidebar
+  running: in sidebar
+  clock: in topbar middle
+  system: in topbar right
+  notifications: in clock
+
+behaviour:
+  layout: auto
+  mod_tap: overview
+  clock_click: calendar
+
+apps:
+  gtk_theme: Yaru-dark
+  icon_theme: Yaru
+  cursor_theme: Yaru
+  color_scheme: prefer-dark
+
+# A warning tint should leave the stalled window visible underneath.
+tasks:
+  unresponsive: { overlay: "#ff7b6333" }

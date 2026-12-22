@@ -1,0 +1,161 @@
+#!/bin/sh
+# Run Panorama as the session on this console (a text login on a free VT),
+# safely, next to GNOME on its own VT. Nothing here is Panorama code, so a
+# Panorama bug cannot take the way out with it.
+#
+#   Log in on a free console (Ctrl+Alt+F3), then:
+#       ~/panorama/tools/panorama-session [minutes] [startup command]
+#   minutes: default 5; 0 = no limit (only once it has proven itself)
+#   Ctrl+Alt+F2 / F3     switch to GNOME and back (inside Panorama too)
+#   Ctrl+Alt+Backspace   end Panorama
+#
+# Ways out, whatever happens:
+#   - Panorama hangs (no heartbeat for HANG seconds): killed.
+#   - [minutes] > 0: Panorama is ended after that long, hung or not
+#     (a black screen with dead keys still ends).
+#   - no screen could be lit (GPU memory full, even on the CPU): Panorama
+#     ends at once, status 3, and says so here.
+# Recovery (IDEAS 91): after a crash or a hang Panorama starts again, the
+# second time onwards in safe mode (CPU drawing, plain grid, no helpers);
+# at most RESTARTS times within 2 minutes, so a crash loop cannot hold the
+# console: then the text console comes back and Ctrl+Alt+F2 reaches GNOME.
+# A clean end (Ctrl+Alt+Backspace, log out), the time limit and status 3
+# are not restarted. The last 5 logs are kept (panorama-session.log.1..5).
+MIN=${1:-5}
+START=${2:-foot}
+# A session bus of its own, for the apps:
+#  - when the login gave none (a bare console, Alpine): without it a second
+#    "firefox" cannot ask the running one for a new window and says
+#    "Firefox is already running" (IDEAS 94);
+#  - when this user's GNOME runs too (plexus: tty3, or a GDM login while
+#    GNOME is still logged in): the user bus is GNOME's, which owns the
+#    notifications and the tray, so ours would never come (IDEAS 106).
+# PANORAMA_OWN_BUS=yes|no forces it either way.
+other_desktop() {
+	command -v loginctl >/dev/null || return 1
+	for s in $(loginctl list-sessions --no-legend 2>/dev/null | awk -v u="$(id -u)" '$2 == u { print $1 }'); do
+		[ "$s" = "$XDG_SESSION_ID" ] && continue
+		case $(loginctl show-session "$s" -p Type --value 2>/dev/null) in wayland|x11) return 0 ;; esac
+	done
+	return 1
+}
+OWN=${PANORAMA_OWN_BUS:-auto}
+if [ -z "$PANORAMA_BUS_STARTED" ] && [ "$OWN" != no ] && command -v dbus-run-session >/dev/null &&
+		{ [ -z "$DBUS_SESSION_BUS_ADDRESS" ] || [ "$OWN" = yes ] || other_desktop; }; then
+	echo "panorama-session: a session bus of its own${DBUS_SESSION_BUS_ADDRESS:+ (the user bus belongs to another desktop)}"
+	export PANORAMA_BUS_STARTED=1
+	exec dbus-run-session -- "$0" "$MIN" "$START"
+fi
+HANG=${PANORAMA_HANG:-8}
+RESTARTS=${PANORAMA_RESTARTS:-3}
+WINDOW=120
+ROOT=$(cd "$(dirname "$0")/.." && pwd)
+BIN=${PANORAMA_BIN:-$ROOT/work/build/ref/panorama}
+RUN=${XDG_RUNTIME_DIR:-/tmp}
+HB=$RUN/panorama-heartbeat
+LOG=$RUN/panorama-session.log
+
+# PANORAMA_ANY_TTY=1 skips the console checks (tests: WLR_BACKENDS=headless)
+[ -n "$PANORAMA_ANY_TTY" ] || case "$(tty)" in
+/dev/tty*) ;;
+*) echo "panorama-session: run this from a text console (Ctrl+Alt+F3, log in)"; exit 1 ;;
+esac
+if [ -z "$PANORAMA_ANY_TTY" ] && { [ -n "$WAYLAND_DISPLAY" ] || [ -n "$DISPLAY" ]; }; then
+	echo "panorama-session: a desktop is already running in this session; use a text console"
+	exit 1
+fi
+
+# A dead GPU driver (91, feature-dead-gpu-way-out): the kernel says its
+# reset failed or the card fell off the bus. Then no restart can light the
+# screen; say so instead of trying. The kernel log since this session
+# started (journalctl -k, else dmesg; PANORAMA_KMSG: a file, for tests),
+# and Panorama's own log: a GPU reset that found no renderer.
+GPU_DEAD='GPU reset.*(fail|timeout)|reset.*failed|failed to send message|GPU recovery failed|ring [a-z_0-9.]+ test failed|Xid.*\b(79|119|154)\b|fallen off the bus|device lost|wedged|Failed to (re)?initialize'
+gpu_dead() {
+	if [ -n "$PANORAMA_KMSG" ]; then
+		cat "$PANORAMA_KMSG" 2>/dev/null
+	else
+		journalctl -k -q --no-pager --since="@$T0" 2>/dev/null || dmesg 2>/dev/null
+	fi | grep -iE "(amdgpu|radeon|i915|xe|nouveau|nvidia|NVRM|drm|virtio_gpu|gpu).*($GPU_DEAD)" | tail -1 | grep . && return 0
+	grep -h "GPU reset: no new renderer" "$LOG" 2>/dev/null | tail -1 | grep .
+}
+dead_gpu_say() {
+	MSG="The graphics driver failed (the kernel: $1). Panorama cannot light the screen until the machine restarts: reboot (sudo reboot, or the power button). Ctrl+Alt+F2 may still reach another desktop."
+	echo "panorama-session: $MSG" | tee -a "$LOG"
+	printf '\n*** %s ***\n\n' "$MSG"
+	# for an ssh login: a file, and a wall message where wall works
+	mkdir -p "${XDG_CACHE_HOME:-$HOME/.cache}/panorama" 2>/dev/null &&
+		printf '%s %s\n' "$(date '+%F %T')" "$MSG" > "${XDG_CACHE_HOME:-$HOME/.cache}/panorama/gpu-dead"
+	command -v wall >/dev/null && echo "Panorama: $MSG" | wall 2>/dev/null
+}
+
+rotate() {
+	for i in 4 3 2 1; do [ -f "$LOG.$i" ] && mv -f "$LOG.$i" "$LOG.$((i + 1))"; done
+	[ -f "$LOG" ] && mv -f "$LOG" "$LOG.1"
+}
+
+echo "Panorama on $(tty); log: $LOG"
+[ "$MIN" -gt 0 ] && echo "it ends by itself after $MIN minutes"
+T0=$(date +%s)
+STARTS=""      # start times of the recent restarts
+SAFE=${PANORAMA_SAFE:-}
+while :; do
+	rm -f "$HB"
+	rotate
+	[ -n "$SAFE" ] && echo "panorama-session: starting in safe mode" | tee "$LOG"
+	PANORAMA_SAFE=$SAFE PANORAMA_DEBUG_KEYS=1 PANORAMA_HEARTBEAT=$HB "$BIN" -s "$START" >>"$LOG" 2>&1 &
+	P=$!
+	T1=$(date +%s)
+	WHY=""
+	while kill -0 "$P" 2>/dev/null; do
+		sleep 1
+		NOW=$(date +%s)
+		if [ -f "$HB" ]; then
+			AGE=$((NOW - $(stat -c %Y "$HB")))
+		else
+			AGE=$((NOW - T1 - 20))   # 20 s to start up
+		fi
+		if [ "$AGE" -gt "$HANG" ]; then
+			echo "panorama-session: no heartbeat for $AGE s: killing Panorama" | tee -a "$LOG"
+			kill -9 "$P" 2>/dev/null
+			WHY=hang
+			break
+		fi
+		if [ "$MIN" -gt 0 ] && [ $((NOW - T0)) -ge $((MIN * 60)) ]; then
+			echo "panorama-session: $MIN minutes are up: ending Panorama" | tee -a "$LOG"
+			kill "$P" 2>/dev/null
+			sleep 3
+			kill -9 "$P" 2>/dev/null
+			WHY=time
+			break
+		fi
+	done
+	wait "$P" 2>/dev/null
+	ST=$?
+	echo "Panorama ended (status $ST). Log: $LOG"
+	if [ "$ST" = 3 ]; then
+		echo "No screen could be lit: the GPU memory is probably full (nvidia-smi shows who holds it). Ctrl+Alt+F2 is GNOME."
+		break
+	fi
+	[ "$WHY" = time ] && break
+	[ "$ST" = 0 ] && [ -z "$WHY" ] && break   # a clean end: the user's
+	# a crash or hang after the driver itself failed: restarts cannot help
+	if DEAD=$(gpu_dead); then
+		dead_gpu_say "$(printf '%s' "$DEAD" | sed 's/^.*\] //' | cut -c1-160)"
+		break
+	fi
+	# a crash (a signal, an error) or a hang: again, within limits
+	NOW=$(date +%s)
+	RECENT=""
+	for s in $STARTS; do [ $((NOW - s)) -lt $WINDOW ] && RECENT="$RECENT $s"; done
+	set -- $RECENT
+	if [ $# -ge "$RESTARTS" ]; then
+		echo "panorama-session: $RESTARTS restarts within $WINDOW s: giving up. Logs: $LOG.1 .. $LOG.5" | tee -a "$LOG"
+		echo "Ctrl+Alt+F2 is GNOME."
+		break
+	fi
+	[ $# -ge 1 ] && SAFE=1   # the second restart onwards: safe mode
+	STARTS="$RECENT $NOW"
+	echo "panorama-session: Panorama ${WHY:-crashed (status $ST)}: starting it again${SAFE:+ in safe mode}" | tee -a "$LOG"
+	sleep 1
+done

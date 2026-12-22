@@ -1,0 +1,26 @@
+#!/bin/sh
+# panorama-update [DIR]: build, put the build where the running Panorama
+# was started from, and tell it to update in place (IDEAS 100: it tries the
+# new build headless first, keeps the layout, the apps come back).
+#   DIR: where the running Panorama lives (default: work/build/ref, the
+#   build itself). For an installed copy (tools/plexus-vt install) give
+#   its folder: the files are swapped by rename, so the running binary
+#   is never written over.
+ROOT=$(cd "$(dirname "$0")/.." && pwd)
+OUT=$ROOT/work/build/ref
+DIR=${1:-$OUT}
+nice -n 10 make -s -C "$ROOT" -j4 all || { echo "panorama-update: the build failed; nothing changed"; exit 1; }
+if [ "$(cd "$DIR" && pwd -P)" != "$(cd "$OUT" && pwd -P)" ]; then
+	for f in "$OUT"/panorama*; do
+		[ -f "$f" ] || continue
+		cp "$f" "$DIR/.new.$(basename "$f")" && mv -f "$DIR/.new.$(basename "$f")" "$DIR/$(basename "$f")"
+	done
+	cp "$ROOT/tools/panorama-session" "$DIR/.new.s" && mv -f "$DIR/.new.s" "$DIR/panorama-session"
+fi
+# the Panorama of this user that runs from DIR
+for p in $(pgrep -u "$(id -u)" -x panorama); do
+	case "$(readlink /proc/$p/exe | sed 's/ (deleted)$//')" in
+	"$(cd "$DIR" && pwd -P)"/panorama) kill -USR2 "$p" && echo "panorama-update: told Panorama ($p) to update; it tries the new build first" && exit 0 ;;
+	esac
+done
+echo "panorama-update: built; no running Panorama from $DIR"

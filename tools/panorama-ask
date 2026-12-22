@@ -1,0 +1,122 @@
+#!/bin/sh
+# panorama-ask "question" (feature-help-howto-ai): a question about using
+# Panorama, answered by a local AI model when one runs here, with the
+# how-to (data/howto.txt) as its context; else the closest how-to entries
+# and the one step that sets a model up (it is not run: your choice).
+# Search runs it for "? question" (MOD+Space, the last result).
+# Servers: Ollama (/api/generate) or OpenAI-style (/v1/chat/completions:
+# llama-server, a local broker). Which one: PANORAMA_AI_URL, else a broker
+# this machine runs as a systemd service (PANORAMA_AI_UNIT, or
+# `ai_unit = NAME.service` in ~/.config/panorama/config: its address read
+# from the unit's --host/--port, its key /etc/llm/api-key), else Ollama on
+# 127.0.0.1:11434, else llama-server on 127.0.0.1:8080.
+#   PANORAMA_AI_MODEL     the model (Ollama default qwen2.5:1.5b; OpenAI-style:
+#                         the server's default unless named)
+#   PANORAMA_AI_KEY_FILE  a bearer key, in a file
+#   PANORAMA_AI_API       ollama|openai, when probing guesses wrong
+#   PANORAMA_AI_DRY=1     say what would be asked, send nothing (tests)
+#   PANORAMA_HOWTO     the how-to file
+Q="$*"
+[ -n "$Q" ] || { echo "usage: panorama-ask \"how do I ...\""; exit 2; }
+MODEL=${PANORAMA_AI_MODEL:-qwen2.5:1.5b}
+HERE=$(cd "$(dirname "$0")" && pwd)
+HOWTO=${PANORAMA_HOWTO:-}
+for f in "$HOWTO" "$HERE/howto.txt" "$HERE/../data/howto.txt" "$HERE/../../../data/howto.txt" /usr/share/panorama/howto.txt; do
+	[ -n "$f" ] && [ -f "$f" ] && { HOWTO=$f; break; }
+done
+
+closest() {   # the how-to entries sharing the most words with the question
+	[ -f "$HOWTO" ] || return
+	awk -v q="$Q" '
+		BEGIN { n = split(tolower(q), w, /[^a-z0-9]+/) }
+		/^Q: / { qq = $0; next }
+		/^K: / { kk = $0; next }
+		/^A: / {
+			s = 0; tq = tolower(qq); tk = tolower(kk)
+			for (i = 1; i <= n; i++) if (length(w[i]) > 2 && w[i] !~ /^(how|the|can|what|does|with|and|for|you|are|this|that|my)$/)
+				s += index(tq, w[i]) ? 2 : index(tk, w[i]) ? 1 : 0
+			if (s) print s "\t" substr(qq, 4) "\t" substr($0, 4)
+		}' "$HOWTO" | sort -t'	' -k1,1nr | head -n 3 | awk -F'\t' 'NR == 1 { best = $1 } $1 * 2 >= best { print "  " $2; print "    " $3; print "" }'
+}
+
+# the server: PANORAMA_AI_URL; else the broker service named by ai_unit (its
+# address from the unit's command line); else Ollama, else llama-server, on loopback
+UNIT=${PANORAMA_AI_UNIT:-$(sed -n 's/^[[:space:]]*ai_unit[[:space:]]*=[[:space:]]*\([^[:space:]]*\).*/\1/p' "${XDG_CONFIG_HOME:-$HOME/.config}/panorama/config" 2>/dev/null | tail -n 1)}
+broker_url() {
+	[ -n "$UNIT" ] && command -v systemctl >/dev/null || return
+	systemctl cat "$UNIT" 2>/dev/null | sed -n 's/^ExecStart=.*--host \([^ ]*\) --port \([0-9]*\).*/http:\/\/\1:\2/p' | head -n 1
+}
+KEYFILE=${PANORAMA_AI_KEY_FILE:-}
+API=""
+probe() {   # url: sets API to ollama or openai when it answers
+	curl -fsS -m 2 "$1/api/tags" >/dev/null 2>&1 && { API=ollama; return 0; }
+	curl -fsS -m 2 "$1/health" >/dev/null 2>&1 && { API=openai; return 0; }
+	curl -fsS -m 2 "$1/v1/models" >/dev/null 2>&1 && { API=openai; return 0; }
+	return 1
+}
+URL=""
+if command -v curl >/dev/null && command -v python3 >/dev/null; then
+	if [ -n "$PANORAMA_AI_URL" ]; then
+		probe "$PANORAMA_AI_URL" && URL=$PANORAMA_AI_URL
+	else
+		H=$(broker_url)
+		if [ -n "$H" ] && probe "$H"; then
+			URL=$H
+			[ -n "$KEYFILE" ] || KEYFILE=/etc/llm/api-key   # the broker's bearer key
+		else
+			for u in http://127.0.0.1:11434 http://127.0.0.1:8080; do probe "$u" && { URL=$u; break; }; done
+		fi
+	fi
+fi
+[ -n "$PANORAMA_AI_API" ] && API=$PANORAMA_AI_API
+
+if [ -z "$URL" ]; then
+	echo "No local AI model answers${PANORAMA_AI_URL:+ at $PANORAMA_AI_URL}."
+	echo
+	echo "From the how-to:"
+	echo
+	closest
+	echo "To have questions answered by a small local model (about 1 GB, runs on a CPU):"
+	echo "  curl -fsSL https://ollama.com/install.sh | sh && ollama pull $MODEL"
+	echo "(or set PANORAMA_AI_URL to an Ollama or OpenAI-style server)"
+	exit 1
+fi
+# a model the server picks itself unless one is named (a broker: its default)
+NAMED=${PANORAMA_AI_MODEL:-}
+[ "$API" = ollama ] && [ -z "$NAMED" ] && NAMED=$MODEL
+T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
+: > "$T/hdr"; chmod 600 "$T/hdr"
+if [ -n "$KEYFILE" ] && [ -r "$KEYFILE" ]; then   # the key in a file, never on a command line
+	printf 'Authorization: Bearer %s\n' "$(head -n 1 "$KEYFILE" | tr -d '\r\n')" > "$T/hdr"
+fi
+python3 -I -c '
+import json, sys
+q, howto, api, model = sys.argv[1], (open(sys.argv[2]).read() if sys.argv[2] else ""), sys.argv[3], sys.argv[4]
+system = ("You help someone use Panorama, a desktop for Linux. Answer in two or three short sentences, "
+          "using only this how-to; if it does not say, say so.\n\n" + howto)
+if api == "ollama":
+    r = {"model": model, "prompt": system + "\n\nQuestion: " + q + "\nAnswer:", "stream": False}
+else:
+    r = {"messages": [{"role": "system", "content": system}, {"role": "user", "content": q}], "max_tokens": 300, "stream": False}
+    if model: r["model"] = model
+print(json.dumps(r))' "$Q" "$HOWTO" "$API" "$NAMED" > "$T/req"
+EP=$([ "$API" = ollama ] && echo /api/generate || echo /v1/chat/completions)
+if [ -n "$PANORAMA_AI_DRY" ]; then   # tests: what would be asked, nothing sent
+	echo "would ask: $API $URL$EP model=${NAMED:-(the server's default)} key=$([ -s "$T/hdr" ] && echo yes || echo no)"
+	exit 0
+fi
+case "$URL" in
+"$(broker_url)")
+	curl -fsS -m 3 "$URL/health" 2>/dev/null | python3 -I -c 'import json, sys
+h = json.load(sys.stdin)
+if not h.get("resident") and not h.get("llm_model"):
+    print("The server loads its model on first use; when the GPU is busy that can take a few minutes.")' 2>/dev/null ;;
+esac
+echo "Asking ${NAMED:-the model} at $URL ..."
+echo
+curl -fsS -m 360 -H @"$T/hdr" -H 'Content-Type: application/json' "$URL$EP" -d @"$T/req" | python3 -I -c '
+import json, sys
+d = json.load(sys.stdin)
+if "response" in d: print(d["response"].strip())
+else: print(d["choices"][0]["message"]["content"].strip())' ||
+	{ echo "The model did not answer. From the how-to:"; echo; closest; exit 1; }

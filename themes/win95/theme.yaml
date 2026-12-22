@@ -1,0 +1,136 @@
+# Theme: the 1995 look in colours, bevels and places. Mimic the
+# style only: no logos, no Microsoft fonts or artwork. Asks for places and
+# behaviour Panorama cannot do yet: `panorama-theme wants win95`.
+name: Windows 95 style
+description: classic grey controls, flat navy captions and a bottom taskbar
+license: CC0 (this file)
+references:
+  - https://en.wikipedia.org/wiki/Windows_95#User_interface
+requires: [Chicago95 icon and cursor theme (GPL), W95FA font (OFL)]
+
+color:
+  desktop: "#008080"
+  surface: "#c0c0c0"
+  surface_alt: "#c0c0c0"
+  border: "#808080"
+  hover: "#000080"
+  pressed: "#c0c0c0"
+  text: "#000000"
+  text_dim: "#404040"
+  text_disabled: "#808080"
+  accent: "#000080"
+  accent_text: "#ffffff"
+  danger: "#800000"
+  warn: "#808000"
+  ok: "#008000"
+  shadow: "#00000000"
+  light: "#ffffff"
+  dark: "#808080"
+font:
+  ui: W95FA
+size:
+  text: 16
+  small: 14
+  row: 26
+shape:
+  radius: 0
+  bevel: raised
+  shadow: none
+
+# widgets: buttons do not light up under the pointer; a selection in a
+# list or menu is navy with white text
+item:
+  hover: { fg: "#ffffff", danger: "#ffffff" }
+row:
+  hover: { fg: "#ffffff", fg_dim: "#c0c0c0" }
+  active: { fg: "#ffffff", fg_dim: "#ffffff" }
+tile:
+  hover: { fg: "#ffffff" }
+button:
+  hover: { bg: "#c0c0c0" }
+  active: { bg: "#c0c0c0", fg: "#000000" }
+toggle:
+  hover: { bg: "#c0c0c0" }
+  active: { bg: "#dfdfdf", fg: "#000000" }
+scrollbar:
+  radius: 0
+  bevel: raised
+  bg: "#dfdfdf"
+  accent: "#c0c0c0"
+  hover: { bg: "#dfdfdf" }
+  pressed: { bg: "#dfdfdf" }
+field:
+  bg: "#ffffff"
+titlebar:
+  bg: "#808080"
+  bevel: none
+  fg: "#ffffff"
+  height: 22
+  focused:
+    bg: "#000080"
+    fg: "#ffffff"
+frame_button:
+  danger: "#000000"
+  bg: "#c0c0c0"
+  bevel: raised
+  fg: "#000000"
+  hover: { bg: "#c0c0c0" }
+badge:
+  bg: "#c0c0c0"
+  fg: "#000000"
+  radius: 0
+tooltip:
+  bg: "#ffffe1"
+  fg: "#000000"
+  radius: 0
+  border: "#000000"
+  border_width: 1
+slider:
+  hover: { bg: "#808080" }
+  pressed: { bg: "#808080" }
+  bg: "#808080"
+  accent: "#808080"
+  fg: "#000000"
+  radius: 0
+
+# The shell's large tiles retain their layouts while adopting the controls.
+settings:
+  panel: { accent: "#000080" }
+menu:
+  panel: { accent_height: 0 }
+  title: { fg: "#404040" }
+
+frame:
+  mode: auto
+  buttons: [minimize, maximize, close]
+
+desktop:
+  tile: { fg: "#ffffff", icon_size: 32, text_size: 13, active: { bg: "#000080" } }
+
+skin:
+  taskbar: dock south 30
+  start_menu: popup south left
+  running: in taskbar middle
+  tray: in taskbar right
+  clock: in taskbar right
+  favourites: in start_menu
+  files: in start_menu
+  system: in start_menu
+
+behaviour:
+  layout: free
+  mod_tap: start_menu
+  taskbar_click_active: minimize
+  title_double_click: maximize
+  desktop_icons: files
+  corners: off
+
+apps:
+  gtk_theme: Chicago95
+  icon_theme: Chicago95
+  cursor_theme: Chicago95
+  color_scheme: prefer-light
+
+# A warning tint should leave the stalled window visible underneath.
+tasks:
+  unresponsive: { overlay: "#80000044" }

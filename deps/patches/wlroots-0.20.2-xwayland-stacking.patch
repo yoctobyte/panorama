@@ -1,0 +1,35 @@
+diff -ru wlroots-0.20.2/include/wlr/xwayland/xwayland.h wlroots-0.20.2.new/include/wlr/xwayland/xwayland.h
+--- wlroots-0.20.2/include/wlr/xwayland/xwayland.h
++++ wlroots-0.20.2.new/include/wlr/xwayland/xwayland.h
+@@ -251,6 +251,10 @@
+ 	int16_t x, y;
+ 	uint16_t width, height;
+ 	uint16_t mask; // xcb_config_window_t
++	// Panorama: stacking requests (XRaiseWindow, XRestackWindows) come
++	// through too, with the sibling (or NULL) and the mode
++	struct wlr_xwayland_surface *sibling;
++	uint8_t stack_mode; // xcb_stack_mode_t, if mask has XCB_CONFIG_WINDOW_STACK_MODE
+ };
+ 
+ struct wlr_xwayland_remove_startup_info_event  {
+--- wlroots-0.20.2/xwayland/xwm.c
++++ wlroots-0.20.2.new/xwayland/xwm.c
+@@ -1273,7 +1273,8 @@
+ 
+ 	uint16_t mask = ev->value_mask;
+ 	uint16_t geo_mask = XCB_CONFIG_WINDOW_X | XCB_CONFIG_WINDOW_Y |
+-		XCB_CONFIG_WINDOW_WIDTH | XCB_CONFIG_WINDOW_HEIGHT;
++		XCB_CONFIG_WINDOW_WIDTH | XCB_CONFIG_WINDOW_HEIGHT |
++		XCB_CONFIG_WINDOW_STACK_MODE;
+ 	if ((mask & geo_mask) == 0) {
+ 		return;
+ 	}
+@@ -1285,6 +1286,8 @@
+ 		.width = mask & XCB_CONFIG_WINDOW_WIDTH ? ev->width : surface->width,
+ 		.height = mask & XCB_CONFIG_WINDOW_HEIGHT ? ev->height : surface->height,
+ 		.mask = mask,
++		.sibling = mask & XCB_CONFIG_WINDOW_SIBLING ? lookup_surface(xwm, ev->sibling) : NULL,
++		.stack_mode = ev->stack_mode,
+ 	};
+ 
+ 	wl_signal_emit_mutable(&surface->events.request_configure, &wlr_event);

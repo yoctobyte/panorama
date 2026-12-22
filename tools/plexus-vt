@@ -1,0 +1,159 @@
+#!/bin/sh
+# Panorama on its own console on plexus, next to GNOME (IDEAS 101).
+# GNOME stays on tty2 (GDM on tty1); Panorama runs on tty3 from a text
+# login. Ctrl+Alt+F2 / F3 switch between them; each keeps running.
+#
+#   tools/plexus-vt check     read-only: is everything there? (changes nothing)
+#   tools/plexus-vt install   copy the current build to ~/.local/lib/panorama
+#                             (a folder per build, "current" points at one)
+#                             and ~/.local/bin/panorama-vt; nothing system-wide
+#   tools/plexus-vt update    the same as install, then the running Panorama
+#                             updates in place (MOD+U: same layout)
+#   tools/plexus-vt back      "current" back to the build before
+#   tools/plexus-vt gdm-install   a "Panorama (test)" session in GDM's list
+#                             (root: /usr/share/wayland-sessions and
+#                             /usr/local/bin/panorama-gdm; IDEAS 107)
+#   tools/plexus-vt gdm-remove    takes both away again
+#
+# Then, to use it: Ctrl+Alt+F3, log in, `panorama-vt` (no time limit; the
+# session watchdog restarts it after a crash, the second time in safe
+# mode). Ctrl+Alt+Backspace ends it.
+#
+# From GDM: log out of GNOME, pick your user, the gear: "Panorama (test)".
+# (GDM sends a user who is still logged in back to the running session, so
+# this is for when GNOME is logged out.) Autologin starts the last chosen
+# session: the Panorama session puts the choice back to the default at
+# once, so the next boot comes up in GNOME as before.
+#
+# Not done here, on purpose: autologin on tty3, stopping other GPU users (local AI services) for
+# the GPU memory (IDEAS 108: co-adapting with the GPU, later).
+ROOT=$(cd "$(dirname "$0")/.." && pwd)
+OUT=$ROOT/work/build/ref
+LIB=$HOME/.local/lib/panorama
+BINDIR=$HOME/.local/bin
+VT=${PANORAMA_VT:-3}
+
+ok() { echo "ok    $*"; }
+warn() { echo "warn  $*"; WARN=1; }
+bad() { echo "FAIL  $*"; BAD=1; }
+
+check() {
+	BAD=; WARN=
+	# the console
+	if who | awk '{print $2}' | grep -qx "tty$VT"; then bad "tty$VT is in use (someone is logged in there)"
+	else
+		g=$(for s in $(loginctl list-sessions --no-legend | awk '{print $1}'); do v=$(loginctl show-session "$s" -p VTNr --value 2>/dev/null); [ "${v:-0}" -gt 0 ] && echo "tty$v ($(loginctl show-session "$s" -p Type --value))"; done | head -1)
+		ok "tty$VT is free (your desktop: ${g:-?})"
+	fi
+	systemctl is-enabled "getty@tty$VT" >/dev/null 2>&1 || systemctl cat "getty@.service" >/dev/null 2>&1 &&
+		ok "a login prompt comes on tty$VT (getty@, started when you switch there)" || warn "no getty for tty$VT"
+	# the GPU
+	gpu=$(lspci 2>/dev/null | grep -iE 'vga|3d' | sed 's/.*: //' | head -1)
+	ok "GPU: $gpu"
+	if [ -d /sys/module/nvidia_drm ]; then
+		m=$(sudo -n cat /sys/module/nvidia_drm/parameters/modeset 2>/dev/null)
+		[ "$m" = Y ] && ok "nvidia-drm modeset=Y (needed for a Wayland compositor)" ||
+			{ [ -n "$m" ] && bad "nvidia-drm modeset=$m: Panorama needs modeset=1" || warn "nvidia-drm modeset: cannot read (sudo)"; }
+		ls /usr/lib/x86_64-linux-gnu/gbm/nvidia-drm_gbm.so >/dev/null 2>&1 && ok "NVIDIA GBM backend installed" || bad "no nvidia-drm_gbm.so: no GPU drawing (CPU fallback only)"
+		if command -v nvidia-smi >/dev/null; then
+			free=$(nvidia-smi --query-gpu=memory.free --format=csv,noheader,nounits 2>/dev/null | head -1)
+			who=$(nvidia-smi --query-compute-apps=process_name,used_memory --format=csv,noheader 2>/dev/null | sed 's|.*/||' | tr '\n' ';')
+			[ "${free:-0}" -ge 500 ] && ok "GPU memory free: ${free} MiB (in use: ${who:-nothing})" ||
+				warn "GPU memory free: ${free} MiB: Panorama would draw on the CPU (in use: $who)"
+		fi
+	fi
+	ls /dev/dri/card* >/dev/null 2>&1 && ok "DRM: $(ls /dev/dri | tr '\n' ' ')" || bad "no /dev/dri/card*"
+	loginctl show-seat seat0 >/dev/null 2>&1 && ok "logind seat0: a text login on tty$VT gets the GPU and input when active" || bad "no logind seat0"
+	# what runs in it
+	for p in foot Xwayland dbus-run-session systemd-run; do
+		command -v "$p" >/dev/null && ok "$p" || warn "$p not installed"
+	done
+	[ -x "$OUT/panorama" ] && ok "a build: $OUT ($(cd "$ROOT" && git log -1 --format='%h %s' | cut -c1-60))" || bad "no build: make"
+	[ -x "$LIB/current/panorama" ] && ok "installed: $(readlink "$LIB/current" | sed 's|.*/||')" || echo "info  not installed yet: tools/plexus-vt install"
+	[ -f /usr/share/wayland-sessions/panorama.desktop ] && ok "GDM entry: Panorama (test)" || echo "info  no GDM entry (tools/plexus-vt gdm-install)"
+	[ -f "$HOME/.config/foot/foot.ini" ] && echo "info  your foot.ini is used (no font change)" || echo "info  no foot.ini: foot at 175%"
+	[ -n "$BAD" ] && { echo "=> not ready"; return 1; }
+	[ -n "$WARN" ] && echo "=> ready, with warnings" || echo "=> ready"
+}
+
+install_build() {
+	[ -x "$OUT/panorama" ] || { echo "no build: make"; exit 1; }
+	id=$(cd "$ROOT" && git log -1 --format=%h)$(cd "$ROOT" && git diff --quiet HEAD -- src tools Makefile || echo -dirty)-$(date +%Y%m%d-%H%M%S)
+	mkdir -p "$LIB/builds/$id" "$BINDIR"
+	cp "$OUT"/panorama* "$LIB/builds/$id/"
+	cp "$ROOT/tools/panorama-session" "$ROOT/tools/panorama-power" "$LIB/builds/$id/"
+	cp -r "$ROOT/themes" "$LIB/builds/$id/"   # found next to the binary (105)
+	[ -L "$LIB/current" ] && ln -sfn "$(readlink "$LIB/current")" "$LIB/previous"
+	ln -sfn "builds/$id" "$LIB/current"
+	cat > "$BINDIR/panorama-vt" <<EOF
+#!/bin/sh
+# Panorama on this console (tools/plexus-vt). No time limit; Ctrl+Alt+Backspace ends it.
+export PANORAMA_BIN="$LIB/current/panorama"
+exec "$LIB/current/panorama-session" 0 foot
+EOF
+	chmod +x "$BINDIR/panorama-vt"
+	# keep the last 5 builds
+	ls -1dt "$LIB"/builds/* 2>/dev/null | tail -n +6 | while read -r d; do
+		[ "$(readlink -f "$LIB/current")" = "$d" ] || [ "$(readlink -f "$LIB/previous" 2>/dev/null)" = "$d" ] || rm -rf "$d"
+	done
+	echo "installed $id -> $LIB/current; start: Ctrl+Alt+F$VT, log in, panorama-vt"
+}
+
+case "$1" in
+check) check ;;
+install) install_build ;;
+update)
+	nice -n 10 make -s -C "$ROOT" -j4 all || { echo "build failed: nothing changed"; exit 1; }
+	install_build
+	# the running one was started as .../current/panorama: it follows the link
+	for p in $(pgrep -u "$(id -u)" -x panorama); do
+		[ "$(tr '\0' '\n' < /proc/$p/cmdline | head -1)" = "$LIB/current/panorama" ] &&
+			kill -USR2 "$p" && echo "told Panorama ($p) to update in place (it tries the new build first)"
+	done ;;
+gdm-install)
+	command -v gdm3 >/dev/null || [ -d /usr/share/wayland-sessions ] || { echo "no GDM here"; exit 1; }
+	[ -x "$LIB/current/panorama-session" ] || { echo "install first: tools/plexus-vt install"; exit 1; }
+	before=$(busctl --system get-property org.freedesktop.Accounts "/org/freedesktop/Accounts/User$(id -u)" \
+		org.freedesktop.Accounts.User Session 2>/dev/null | sed 's/^s "//; s/"$//')
+	T=$(mktemp -d)
+	cat > "$T/panorama-gdm" <<EOF
+#!/bin/sh
+# Panorama as a GDM session (tools/plexus-vt gdm-install, IDEAS 107): the
+# build this user installed with tools/plexus-vt, under the session watchdog.
+L="\$HOME/.local/lib/panorama/current"
+# autologin follows the last chosen session: the default again ("$before"),
+# so the next boot comes up as before
+busctl --system call org.freedesktop.Accounts "/org/freedesktop/Accounts/User\$(id -u)" \\
+	org.freedesktop.Accounts.User SetSession s "$before" >/dev/null 2>&1
+[ -x "\$L/panorama-session" ] || { echo "no Panorama for \$USER: tools/plexus-vt install" >&2; exit 1; }
+export PANORAMA_BIN="\$L/panorama"
+exec "\$L/panorama-session" 0 foot
+EOF
+	cat > "$T/panorama.desktop" <<EOF
+[Desktop Entry]
+Name=Panorama (test)
+Comment=Panorama from ~/.local/lib/panorama (tools/plexus-vt)
+Exec=/usr/local/bin/panorama-gdm
+TryExec=/usr/local/bin/panorama-gdm
+Type=Application
+DesktopNames=Panorama
+EOF
+	# the settings portal for that session (DesktopNames=Panorama): GNOME's
+	# own portals.conf never names it, so other sessions are untouched
+	P=/usr/share/xdg-desktop-portal
+	sudo install -m 755 "$T/panorama-gdm" /usr/local/bin/panorama-gdm &&
+		sudo install -m 644 "$T/panorama.desktop" /usr/share/wayland-sessions/panorama.desktop &&
+		{ [ ! -d "$P/portals" ] || { sudo install -m 644 "$ROOT/data/xdg-desktop-portal/portals/panorama.portal" "$P/portals/panorama.portal" &&
+			sudo install -m 644 "$ROOT/data/xdg-desktop-portal/panorama-portals.conf" "$P/panorama-portals.conf"; }; } &&
+		echo "GDM: \"Panorama (test)\" in the session list (the gear, after picking your user); the default stays \"${before:-the system's}\""
+	rm -rf "$T" ;;
+gdm-remove)
+	sudo rm -f /usr/share/wayland-sessions/panorama.desktop /usr/local/bin/panorama-gdm \
+		/usr/share/xdg-desktop-portal/portals/panorama.portal /usr/share/xdg-desktop-portal/panorama-portals.conf &&
+		echo "GDM entry removed" ;;
+back)
+	[ -L "$LIB/previous" ] || { echo "no previous build"; exit 1; }
+	cur=$(readlink "$LIB/current"); ln -sfn "$(readlink "$LIB/previous")" "$LIB/current"; ln -sfn "$cur" "$LIB/previous"
+	echo "current: $(readlink "$LIB/current") (MOD+U, or the next start, goes there)" ;;
+*) sed -n '2,34p' "$0"; exit 2 ;;
+esac

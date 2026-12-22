@@ -1,0 +1,55 @@
+#!/bin/sh
+# panorama-power poweroff|reboot|suspend|hibernate (IDEAS 97)
+# The power buttons, on any Linux: systemd, else logind (elogind), else a
+# doas or sudo rule that lets the user run it without a password:
+#   permit nopass <user> as root cmd poweroff
+#   permit nopass <user> as root cmd reboot
+#   permit nopass <user> as root cmd tee args /sys/power/state
+# Prints why on failure (Panorama shows it) and exits 1.
+#   panorama-power check   prints what works: "poweroff reboot suspend hibernate"
+a=$1
+has() { command -v "$1" >/dev/null 2>&1; }
+states=$(cat /sys/power/state 2>/dev/null)
+swap=$(awk 'NR > 1 { n++ } END { print n + 0 }' /proc/swaps 2>/dev/null)
+kernel_can() {
+	case $1 in
+	suspend) case " $states " in *" mem "*|*" freeze "*) return 0 ;; esac; return 1 ;;
+	hibernate) case " $states " in *" disk "*) [ "${swap:-0}" -gt 0 ] && return 0 ;; esac; return 1 ;;
+	*) return 0 ;;
+	esac
+}
+# a way to do it: systemd, logind, doas, sudo (not asking for a password)
+way() {
+	if has systemctl && [ -d /run/systemd/system ]; then echo systemd; return; fi
+	if has loginctl && { [ -d /run/elogind ] || [ -d /run/systemd/seats ]; }; then echo logind; return; fi
+	if has doas; then echo doas; return; fi
+	if has sudo && sudo -n true 2>/dev/null; then echo sudo; return; fi
+	echo none
+}
+if [ "$a" = check ]; then
+	w=$(way)
+	[ "$w" = none ] && exit 0
+	out=""
+	for x in poweroff reboot suspend hibernate; do kernel_can $x && out="$out $x"; done
+	echo $out
+	exit 0
+fi
+case $a in poweroff|reboot|suspend|hibernate) ;; *) echo "usage: panorama-power poweroff|reboot|suspend|hibernate|check"; exit 2 ;; esac
+if ! kernel_can "$a"; then
+	[ "$a" = hibernate ] && echo "This machine cannot hibernate (it needs swap and kernel support)" || echo "This machine cannot $a"
+	exit 1
+fi
+case $(way) in
+systemd) exec systemctl "$a" ;;
+logind) exec loginctl "$a" ;;
+doas|sudo)
+	su=$(way)
+	case $a in
+	suspend) echo mem | $su -n tee /sys/power/state >/dev/null 2>&1 || echo freeze | $su -n tee /sys/power/state >/dev/null 2>&1 ;;
+	hibernate) echo disk | $su -n tee /sys/power/state >/dev/null 2>&1 ;;
+	*) $su -n "$a" 2>/dev/null ;;
+	esac && exit 0
+	echo "Cannot $a: $su has no rule for it (see panorama-power)"; exit 1 ;;
+esac
+echo "Cannot $a: no systemd or logind here, and no doas or sudo"
+exit 1

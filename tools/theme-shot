@@ -1,0 +1,17 @@
+#!/bin/sh
+# tools/theme-shot THEME [OUT.png]: the widget gallery of a theme, drawn by
+# the real compositor, headless (IDEAS 105). For the artist: change
+# theme.yaml, run this, look. THEME: a name or a folder.
+ROOT=$(cd "$(dirname "$0")/.." && pwd)
+BIN=${PANORAMA_BIN:-$ROOT/work/build/ref/panorama}
+T=${1:?usage: theme-shot THEME [OUT.png]}
+OUT=${2:-$PWD/gallery-$(basename "$T").png}
+command -v grim >/dev/null || { echo "theme-shot needs grim"; exit 1; }
+"$(dirname "$BIN")/panorama-theme" check "$T" | tail -1
+C=$(mktemp -d); trap 'rm -rf "$C"' EXIT
+mkdir -p "$C/panorama"
+printf 'help_at_start = no\nclock_app = no\nmonitor_at_start = no\n' > "$C/panorama/config"
+XDG_CONFIG_HOME=$C PANORAMA_THEME=$T PANORAMA_GALLERY=1 PANORAMA_NO_HELP=1 PANORAMA_NO_CLOCK=1 \
+	WLR_BACKENDS=headless WLR_RENDERER=pixman WLR_HEADLESS_OUTPUTS=1 \
+	timeout 20 "$BIN" -s "sleep 1; grim '$OUT'; kill \$PANORAMA_PID" >/dev/null 2>&1
+[ -s "$OUT" ] && echo "$OUT" || { echo "theme-shot: no picture"; exit 1; }

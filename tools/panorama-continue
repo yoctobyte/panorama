@@ -1,0 +1,100 @@
+#!/bin/sh
+# Continue the desktop from GNOME (IDEAS 104, feature-continue-from-gnome).
+# A Wayland app's connection lives in its compositor: GNOME's windows cannot
+# move into Panorama. What can be done: find the apps running in the other
+# session (this user's processes with another WAYLAND_DISPLAY or DISPLAY
+# that match an app's desktop file) and start the same apps anew here.
+#
+#   panorama-continue            list them (what would start, what not)
+#   panorama-continue --start    start them in this session (inside Panorama,
+#                                or with WAYLAND_DISPLAY set to Panorama's)
+#
+# Apps that keep one instance per profile (Firefox, Thunderbird, Chromium,
+# VS Code ...) only hand the request to the running one, which is in GNOME:
+# they are listed as "close it in GNOME first" and not started.
+# PANORAMA_CONTINUE_PROC: another /proc (tests). Uses only sh, awk, sed.
+START=no
+case "$1" in
+--start) START=yes ;;
+""|--list) ;;
+*) echo "usage: panorama-continue [--list|--start]"; exit 2 ;;
+esac
+PROC=${PANORAMA_CONTINUE_PROC:-/proc}
+ME=$(id -u)
+OURS=${WAYLAND_DISPLAY:-}
+T=$(mktemp -d) || exit 1; trap 'rm -rf "$T"' EXIT
+
+# the apps: desktop id, the Exec's program name, Name, Exec (user's first)
+DIRS="${XDG_DATA_HOME:-$HOME/.local/share}:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
+echo "$DIRS" | tr ':' '\n' | while read -r d; do
+	[ -d "$d/applications" ] || continue
+	for f in "$d"/applications/*.desktop; do
+		[ -f "$f" ] || continue
+		awk -v id="$(basename "$f")" '
+			/^\[/ { main = ($0 == "[Desktop Entry]") ; next }
+			!main { next }
+			/^NoDisplay=true/ || /^Hidden=true/ { hide = 1 }
+			/^Type=/ && $0 != "Type=Application" { hide = 1 }
+			/^Name=/ && name == "" { name = substr($0, 6) }
+			/^Exec=/ && exec == "" { exec = substr($0, 6) }
+			END {
+				if (hide || exec == "") exit
+				n = split(exec, w, " "); p = ""
+				for (i = 1; i <= n; i++) { if (w[i] == "env" || w[i] ~ /=/) continue; p = w[i]; break }
+				sub(/.*\//, "", p)
+				# a launcher names no app: its processes are any app (flatpak-portal
+				# matched "flatpak"); those desktop files are left out
+				if (p ~ /^(flatpak|sh|bash|dash|zsh|env|python[0-9.]*|java|perl|ruby|node|gjs|snap|xdg-open|gio|exo-open)$/) exit
+				if (name == "") name = id   # empty fields would shift (tab is whitespace to read)
+				if (p != "") print id "\t" p "\t" name "\t" exec
+			}' "$f"
+	done
+done | awk -F'\t' '!seen[$1]++' > "$T/apps"
+
+# this user's processes in another graphical session
+for p in "$PROC"/[0-9]*; do
+	[ -O "$p" ] || continue
+	env=$(grep -az '^WAYLAND_DISPLAY=\|^DISPLAY=\|^PANORAMA_' "$p/environ" 2>/dev/null | tr '\0' '\n') || continue
+	case "$env" in *PANORAMA_*) continue ;; esac                   # ours
+	wd=$(printf '%s\n' "$env" | sed -n 's/^WAYLAND_DISPLAY=//p')
+	[ -n "$OURS" ] && [ "$wd" = "$OURS" ] && continue
+	exe=$(readlink "$p/exe" 2>/dev/null); exe=${exe##*/}; exe=${exe% (deleted)}
+	arg0=$(tr '\0' '\n' < "$p/cmdline" 2>/dev/null | head -n 1); arg0=${arg0##*/}
+	printf '%s\t%s\t%s\n' "${p##*/}" "$exe" "$arg0"
+done > "$T/procs"
+
+# match: the program name is the exe's or argv[0]'s, or their start
+# (gnome-terminal -> gnome-terminal-server); the desktop's own helpers aside
+awk -F'\t' '
+	NR == FNR { prog[$1] = $2; line[$1] = $0; next }
+	{
+		if ($2 ~ /^(gnome-shell|gsd-|gvfs|evolution-|xdg-|ibus|at-spi|dbus|pipewire|wireplumber|pulseaudio|Xwayland|xdg-desktop-portal|tracker|gjs|systemd|snapd|goa-|mutter|nautilus-desktop)/) next
+		for (id in prog) {
+			p = prog[id]
+			if (length(p) < 3) continue
+			if ($2 == p || $3 == p || index($2, p "-") == 1 || index($3, p "-") == 1) {
+				if (!(id in done)) { done[id] = 1; print line[id] "\t" $1 }
+				break
+			}
+		}
+	}' "$T/apps" "$T/procs" > "$T/found"
+
+ONE='^(firefox|firefox-esr|thunderbird|chromium|chromium-browser|google-chrome|google-chrome-stable|brave-browser|code|codium|signal-desktop|slack|discord|spotify|telegram-desktop)$'
+n=0
+while IFS='	' read -r id prog name exec pid; do
+	n=$((n + 1))
+	if printf '%s\n' "$prog" | grep -qE "$ONE"; then
+		echo "  $name ($id, pid $pid): one instance per profile: close it in GNOME first, then start it here"
+		continue
+	fi
+	cmd=$(printf '%s\n' "$exec" | sed 's/ *%[fFuUdDnNickvm]//g')
+	if [ "$START" = yes ]; then
+		echo "  $name: starting ($cmd)"
+		setsid sh -c "$cmd" >/dev/null 2>&1 < /dev/null &
+	else
+		echo "  $name ($id, pid $pid): would start: $cmd"
+	fi
+done < "$T/found"
+[ "$n" = 0 ] && echo "No apps of another session found." && exit 0
+[ "$START" = no ] && echo "panorama-continue --start: start them here (inside Panorama)."
+exit 0

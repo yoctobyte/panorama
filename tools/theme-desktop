@@ -1,0 +1,40 @@
+#!/bin/sh
+# Actual shell scenes alongside theme-shot's widget gallery (IDEAS 105, 109).
+# All rendering is headless/pixman, on a private bus and config.
+set -eu
+ROOT=$(cd "$(dirname "$0")/.." && pwd)
+BIN=${PANORAMA_BIN:-$ROOT/work/build/ref/panorama}
+THEME=${1:?usage: theme-desktop THEME OUT_DIR}
+mkdir -p "${2:?usage: theme-desktop THEME OUT_DIR}"
+OUT=$(cd "$2" && pwd)
+for cmd in grim wtype foot dbus-run-session; do
+	command -v "$cmd" >/dev/null || { echo "theme-desktop needs $cmd"; exit 1; }
+done
+V=$(dirname "$BIN")/vptr
+[ -x "$V" ] || { echo 'theme-desktop needs vptr (make check builds it)'; exit 1; }
+# Quote paths for the shell Panorama launches, including user-supplied paths.
+quote() { printf "'%s'" "$(printf %s "$1" | sed "s/'/'\\\\''/g")"; }
+QOUT=$(quote "$OUT")
+QV=$(quote "$V")
+QHELP=$(quote "$(dirname "$BIN")/panorama-help")
+C=$(mktemp -d); trap 'rm -rf "$C"' EXIT
+mkdir -p "$C/panorama"
+printf 'help_at_start = no\nclock_app = no\nmonitor_at_start = no\nlayout = grid\n' > "$C/panorama/config"
+dbus-run-session -- env XDG_CONFIG_HOME="$C" PANORAMA_THEME="$THEME" \
+	PANORAMA_MOD=alt PANORAMA_NO_HELP=1 PANORAMA_NO_CLOCK=1 PANORAMA_FIXED_TIME=1764432000 \
+	WLR_BACKENDS=headless WLR_RENDERER=pixman WLR_HEADLESS_OUTPUTS=1 \
+	timeout 40 nice -n 15 "$BIN" -s "
+		cd $QOUT
+		foot -o cursor.blink=no & sleep 1
+		$QHELP & sleep 8
+		$QV move 1200 700 sleep 300; grim desktop.png
+		wtype -M alt b -m alt; sleep 1; grim bars.png
+		wtype -M alt b -m alt; wtype -M alt , -m alt; sleep 1; grim settings.png
+		wtype -M alt , -m alt
+		wtype -M alt -k space -m alt; sleep 0.5; wtype foot; sleep 0.5; grim search.png
+		wtype -k Escape
+		kill \$PANORAMA_PID" > "$OUT/desktop.log" 2>&1
+for scene in desktop bars settings search; do
+	[ -s "$OUT/$scene.png" ] || { echo "missing $scene.png; see $OUT/desktop.log"; exit 1; }
+done
+printf '%s\n' "$OUT"

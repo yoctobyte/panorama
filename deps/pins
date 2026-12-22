@@ -1,0 +1,38 @@
+# Upstream sources Panorama builds from: name version url sha256
+# (nanosvg: two headers, zlib licence; SVG icons without librsvg/cairo/glib)
+wlroots 0.20.2 https://gitlab.freedesktop.org/wlroots/wlroots/-/archive/0.20.2/wlroots-0.20.2.tar.gz 972c7ac44b17828f4702bfae7cd8347346a3fb5b2c1076cfa2c3fcedac5ec343
+nanosvg 239e102ec2c691f2902e20ace2ed36ee4a35cfe6 https://github.com/memononen/nanosvg/archive/239e102ec2c691f2902e20ace2ed36ee4a35cfe6.tar.gz 2bc68bdb518d7800252042e5cad50a0ab321596f0cbf49ef2a752926329063d2
+
+# Pinned 2026-11-28 at the versions plexus has, for the all-pxx path.
+# The reference build still takes these from the system; pxx builds them.
+# Not pinnable: EGL/GLES and gbm come with the GPU driver (NVIDIA here).
+# Wayland, keyboard, X11 (xcb), images, D-Bus
+wayland 1.24.0 https://gitlab.freedesktop.org/wayland/wayland/-/releases/1.24.0/downloads/wayland-1.24.0.tar.xz 82892487a01ad67b334eca83b54317a7c86a03a89cfadacfef5211f11a5d0536
+libxkbcommon 1.13.1 https://github.com/xkbcommon/libxkbcommon/archive/refs/tags/xkbcommon-1.13.1.tar.gz aeb951964c2f7ecc08174cb5517962d157595e9e3f38fc4a130b91dc2f9fec18
+xcb-proto 1.17.0 https://xorg.freedesktop.org/archive/individual/proto/xcb-proto-1.17.0.tar.xz 2c1bacd2110f4799f74de6ebb714b94cf6f80fb112316b1219480fd22562148c
+libxcb 1.17.0 https://xorg.freedesktop.org/archive/individual/lib/libxcb-1.17.0.tar.xz 599ebf9996710fea71622e6e184f3a8ad5b43d0e5fa8c4e407123c88a59a6d55
+libXau 1.0.11 https://xorg.freedesktop.org/archive/individual/lib/libXau-1.0.11.tar.xz f3fa3282f5570c3f6bd620244438dbfbdd580fc80f02f549587a0f8ab329bbeb
+libXdmcp 1.1.5 https://xorg.freedesktop.org/archive/individual/lib/libXdmcp-1.1.5.tar.xz d8a5222828c3adab70adf69a5583f1d32eb5ece04304f7f8392b6a353aa2228c
+xcb-util-wm 0.4.2 https://xorg.freedesktop.org/archive/individual/lib/xcb-util-wm-0.4.2.tar.xz 62c34e21d06264687faea7edbf63632c9f04d55e72114aa4a57bb95e4f888a0b
+xcb-util-renderutil 0.3.10 https://xorg.freedesktop.org/archive/individual/lib/xcb-util-renderutil-0.3.10.tar.xz 3e15d4f0e22d8ddbfbb9f5d77db43eacd7a304029bf25a6166cc63caa96d04ba
+libpng 1.6.57 https://github.com/pnggroup/libpng/archive/refs/tags/v1.6.57.tar.gz 4cbb7b0746edc1683c9581b373365e955133b7f1243f171b7d1535b4415dfedb
+zlib 1.3.1 https://zlib.net/fossils/zlib-1.3.1.tar.gz 9a93b2b7dfdac77ceba5a558a580e74667dd6fede4585b91eefb60f03b72df23
+libffi 3.5.2 https://github.com/libffi/libffi/releases/download/v3.5.2/libffi-3.5.2.tar.gz f3a3082a23b37c293a4fcd1053147b371f2ff91fa7ea1b2a52e335676bac82dc
+systemd 259 https://github.com/systemd/systemd/archive/refs/tags/v259.tar.gz a84123692d1add7f9c48fd11cdf5f901393008c2d2ade667c18f25a20bf1290d
+# wlroots: protocols, pixel ops, DRM, input, seat, displays
+wayland-protocols 1.47 https://gitlab.freedesktop.org/wayland/wayland-protocols/-/releases/1.47/downloads/wayland-protocols-1.47.tar.xz 5fd4349bcbc9bab9a46f8cf77d1f434296a7a052c87440a094f63fcf62a58e20
+pixman 0.46.4 https://www.cairographics.org/releases/pixman-0.46.4.tar.gz d09c44ebc3bd5bee7021c79f922fe8fb2fb57f7320f55e97ff9914d2346a591c
+libdrm 2.4.131 https://dri.freedesktop.org/libdrm/libdrm-2.4.131.tar.xz 45ba9983b51c896406a3d654de81d313b953b76e6391e2797073d543c5f617d5
+libinput 1.31.1 https://gitlab.freedesktop.org/libinput/libinput/-/archive/1.31.1/libinput-1.31.1.tar.gz e010b02021b8fe9f3e696a4a2059c0243f0c90f2f9d4bcf4c88d2f9613c52b0b
+seatd 0.9.2 https://git.sr.ht/~kennylevinsen/seatd/archive/0.9.2.tar.gz 2811654fc87b3b1877f62e69cbf1e761c7072146f127860d9b8fe1ca27607d0e
+libdisplay-info 0.3.0 https://gitlab.freedesktop.org/emersion/libdisplay-info/-/releases/0.3.0/downloads/libdisplay-info-0.3.0.tar.xz 6ae77cd937f9cf7d1321d35c116062c4911e8447010a6a713ac4286f7a9d5987
+# text, and wayland-scanner (build time)
+freetype 2.14.2 https://download.savannah.gnu.org/releases/freetype/freetype-2.14.2.tar.xz 4b62dcab4c920a1a860369933221814362e699e26f55792516d671e6ff55b5e1
+expat 2.7.4 https://github.com/libexpat/libexpat/releases/download/R_2_7_4/expat-2.7.4.tar.xz 9e9cabb457c1e09de91db2706d8365645792638eb3be1f94dbb2149301086ac0
+# libinput needs these
+libevdev 1.13.6 https://www.freedesktop.org/software/libevdev/libevdev-1.13.6.tar.xz 73f215eccbd8233f414737ac06bca2687e67c44b97d2d7576091aa9718551110
+mtdev 1.1.7 https://bitmath.org/code/mtdev/mtdev-1.1.7.tar.bz2 a107adad2101fecac54ac7f9f0e0a0dd155d954193da55c2340c97f2ff1d814e
+# keymaps for libxkbcommon (data, not code, but it ships)
+xkeyboard-config 2.46 https://xorg.freedesktop.org/archive/individual/data/xkeyboard-config/xkeyboard-config-2.46.tar.xz 10c58218fb60d08fb1f7b30304deb3ba47613195aa8a08a81f1972775ccc3640
+# systemd 259 needs it to build (libsystemd)
+libcap 2.75 https://www.kernel.org/pub/linux/libs/security/linux-privs/libcap2/libcap-2.75.tar.xz de4e7e064c9ba451d5234dd46e897d7c71c96a9ebf9a0c445bc04f4742d83632

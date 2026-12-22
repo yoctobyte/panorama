@@ -1,0 +1,63 @@
+#!/bin/sh
+# tools/look-compare OLD_BIN NEW_BIN [OUT_DIR]: the same scenes drawn by two
+# builds, headless, compared pixel for pixel (IDEAS 105). For moving a
+# component onto the widgets: the default look must not move.
+#   OLD_BIN: a whole build folder's panorama (its helpers sit next to it),
+#            e.g. ~/.local/lib/panorama/builds/*/panorama, or a copy of
+#            work/build/ref/ made before your change (cp -r work/build/ref
+#            /tmp/before)
+#   NEW_BIN: default work/build/ref/panorama
+# Scenes: desk (two terminals), menu (right click), settings, bars (all
+# edge bars), search, monitor, tray. Prints, per scene, where the pictures
+# differ; writes old/new/diff PNGs to OUT_DIR. The status tile's clock
+# is pinned (PANORAMA_FIXED_TIME; an older build without it shows the
+# real time); the monitor shows live numbers: differences there are expected.
+ROOT=$(cd "$(dirname "$0")/.." && pwd)
+OLD=${1:?usage: look-compare OLD_BIN [NEW_BIN] [OUT_DIR]}
+NEW=${2:-$ROOT/work/build/ref/panorama}
+OUT=${3:-$(mktemp -d)}
+V=$ROOT/work/build/ref/vptr
+[ -x "$V" ] || make -s -C "$ROOT" "$V" >/dev/null || { echo "needs tests/vptr (make check builds it)"; exit 1; }
+for t in grim wtype foot python3 dbus-run-session; do command -v $t >/dev/null || { echo "needs $t"; exit 1; }; done
+mkdir -p "$OUT"
+C=$(mktemp -d); trap 'rm -rf "$C"' EXIT
+mkdir -p "$C/panorama"
+printf 'help_at_start = no\nclock_app = no\nmonitor_at_start = no\nlayout = grid\nterminal = foot\n' > "$C/panorama/config"
+run() {   # $1 binary, $2 prefix
+	dbus-run-session -- env PANORAMA_FIXED_TIME=1764432000 XDG_CONFIG_HOME=$C PANORAMA_MOD=alt PANORAMA_NO_HELP=1 PANORAMA_NO_CLOCK=1 PANORAMA_TERM=foot PANORAMA_THEME=${PANORAMA_THEME:-panorama} \
+	WLR_BACKENDS=headless WLR_RENDERER=pixman WLR_HEADLESS_OUTPUTS=1 timeout 70 nice "$1" -s "
+		k() { wtype -M alt \$1 -m alt; sleep 0.8; }
+		foot -o cursor.blink=no & sleep 2; foot -o cursor.blink=no & sleep 4   # the status helpers settle
+		$V move 1200 700 sleep 300; grim $OUT/$2-desk.png
+		$V move 1500 150 sleep 200 down right up right sleep 300 move 1550 260 sleep 500; grim $OUT/$2-menu.png
+		wtype -k Escape; $V move 1200 700 sleep 300
+		k ,; grim $OUT/$2-settings.png; k ,
+		k b; grim $OUT/$2-bars.png; k b
+		wtype -M alt -k space -m alt; sleep 0.6; wtype fo; sleep 0.6; grim $OUT/$2-search.png; wtype -k Escape; sleep 0.4
+		k i; grim $OUT/$2-monitor.png; k i
+		k y; grim $OUT/$2-tray.png; k y
+		kill \$PANORAMA_PID" >"$OUT/$2.log" 2>&1
+}
+run "$OLD" old
+run "$NEW" new
+python3 - "$OUT" <<'PY'
+import sys
+from PIL import Image, ImageChops
+out = sys.argv[1]
+same = True
+for s in ("desk", "menu", "settings", "bars", "search", "monitor", "tray"):
+    try:
+        a = Image.open(f"{out}/old-{s}.png").convert("RGB"); b = Image.open(f"{out}/new-{s}.png").convert("RGB")
+    except OSError:
+        print(f"{s:9} no picture (see {out}/old.log, new.log)"); same = False; continue
+    d = ImageChops.difference(a, b)
+    box = d.getbbox()
+    if box:
+        n = sum(1 for p in d.get_flattened_data() if p != (0, 0, 0)) if hasattr(d, "get_flattened_data") else sum(1 for p in d.getdata() if p != (0, 0, 0))
+        d.point(lambda v: 255 if v else 0).save(f"{out}/diff-{s}.png")
+        print(f"{s:9} differs: {n} pixels in {box}  ({out}/diff-{s}.png)")
+        same = False
+    else:
+        print(f"{s:9} same")
+print("all the same" if same else f"differences: look at {out}")
+PY

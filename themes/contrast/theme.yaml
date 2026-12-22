@@ -1,0 +1,58 @@
+# Theme: high contrast, large text (feature-accessibility, IDEAS 111).
+# White on black, yellow for focus and selection, thick edges, text about
+# half as big again. Panorama picks it by itself when GNOME's high
+# contrast is on and no theme was chosen (theme = contrast to keep it).
+name: High contrast
+description: white on black, yellow focus, large text
+license: CC0 (this file)
+
+color:
+  desktop: "#000000"
+  surface: "#000000"
+  surface_alt: "#000000"
+  border: "#ffffff"
+  hover: "#ffff00"
+  pressed: "#ffff00"
+  text: "#ffffff"
+  text_dim: "#ffffff"
+  text_disabled: "#c0c0c0"
+  accent: "#ffff00"
+  accent_text: "#000000"
+  danger: "#ff6060"
+  warn: "#ffff00"
+  ok: "#60ff60"
+  shadow: "#00000000"
+  light: "#ffffff"
+  dark: "#ffffff"
+size:
+  text: 32
+  small: 26
+  title: 44
+  row: 60
+  icon: 48
+  pad_x: 20
+  pad_y: 12
+shape:
+  radius: 0
+  border: 3
+  shadow: none
+focus:
+  width: 6
+
+# under the pointer and selected: black on yellow
+item:
+  height: 56
+  text_size: 28
+  hover: { fg: "#000000", danger: "#000000" }
+row:
+  height: 78
+  text_size: 32
+  icon_size: 48
+  hover: { fg: "#000000", fg_dim: "#000000" }
+  active: { fg: "#000000", fg_dim: "#000000" }
+tile:
+  text_size: 24
+  hover: { fg: "#000000" }
+button:
+  hover: { fg: "#000000" }
+  active: { fg: "#000000" }

@@ -1,0 +1,155 @@
+# Panorama how-to (feature-help-howto-ai): search with "? question" (MOD+Space).
+# Q: the question; K: more words it answers to; A: the answer (one line).
+# MOD is Super (Alt when Panorama runs in a window).
+
+Q: How do I open an app?
+K: start launch program run application menu
+A: MOD+Space and type its name, then Enter. The south edge bar has favourites; themes with a start menu have it bottom left.
+
+Q: How do I open a terminal?
+K: console shell command line xterm foot
+A: MOD+T. Ctrl+Alt+T always works, whatever state the screen is in.
+
+Q: How do I close an app?
+K: quit exit kill window stop
+A: MOD+Q closes the focused app; MOD+Shift+Q kills it when it does not answer.
+
+Q: How do I make a window bigger or smaller?
+K: grow shrink resize size enlarge
+A: MOD+= and MOD+- (or MOD+wheel) grow and shrink it a block size; MOD+Enter swaps it into the big picture.
+
+Q: How do I move a window?
+K: drag place position arrange swap
+A: Hold MOD and drag it; drop it on the big one to swap. MOD+arrows move it one cell.
+
+Q: How do I make an app full screen?
+K: fullscreen maximize maximise whole screen
+A: MOD+F. Again to go back.
+
+Q: How do I see all my windows?
+K: overview expose switch task list alt tab
+A: MOD+Tab shows the overview; click one to bring it forward. On a touchpad a three-finger swipe up shows it, down leaves it. MOD+Space with an empty field lists the open windows too.
+
+Q: How do I switch to another app?
+K: switch previous last focus alt tab
+A: MOD+P (or MOD+`) swaps with the previous app; keep MOD held and press P again to go further back (Shift+P goes forward), then let go. A click on a tile brings it to the big block.
+
+Q: How do I change the theme?
+K: look style win95 ubuntu colours colors appearance dark
+A: MOD+, opens settings; click the Theme row. Themes live in ~/.config/panorama/themes too.
+
+Q: How do I change settings?
+K: preferences configure options config
+A: MOD+, opens the settings tile; click a value to change it. They are kept in ~/.config/panorama/config.
+
+Q: How do I lock the screen?
+K: lock away password secure screensaver
+A: MOD+L, or Lock in the power popup (top right corner). It needs a screen locker such as swaylock.
+
+Q: How do I switch users?
+K: user account other person login
+A: Switch user in the power popup (top right corner) or the start menu: it locks the screen and opens the login screen.
+
+Q: How do I shut down or restart?
+K: power off reboot suspend sleep hibernate turn off
+A: Rest the pointer in the top right corner: the power popup. The east edge bar has the power buttons too.
+
+Q: How do I log out?
+K: logout sign out end session quit panorama
+A: Log out in the power popup (top right corner) or the start menu. Ctrl+Alt+Backspace ends Panorama at once.
+
+Q: How do I change the volume or brightness?
+K: sound audio loud quiet mute screen light
+A: The east edge bar (move the pointer to the right edge) has sliders; the wheel over them changes them in steps.
+
+Q: How do I connect to wifi?
+K: network internet wireless wlan ethernet
+A: The east edge bar's network row opens the network settings app.
+
+Q: How do I see notifications?
+K: messages alerts notification tray
+A: MOD+N shows the notifications tile; MOD+Y the tray.
+
+Q: How do I find a file?
+K: search document folder open files
+A: MOD+Space and type part of its name: files under your home folder show up. Enter opens it.
+
+Q: How do I do a quick sum?
+K: calculator calculate maths math
+A: MOD+Space and type it, for example 2*(3+4): the result shows at once.
+
+Q: How do I run a command?
+K: shell command execute
+A: MOD+Space, then > and the command, for example > htop.
+
+Q: How do I see what uses the CPU?
+K: monitor task manager memory slow processes
+A: MOD+I shows the monitor tile; settings name the task manager app.
+
+Q: How do I use more than one screen?
+K: monitor display second screen external
+A: MOD+O sends the app to the next screen, or drag it there.
+
+Q: How do I see the calendar?
+K: date clock month agenda
+A: Rest the pointer in the bottom right corner, or click the clock in themes with a clock. The clock app in front shows the month and your agenda.
+
+Q: How do I add things to my agenda?
+K: appointment event reminder schedule
+A: Click the clock app (it comes to the front), then Agenda: one entry a line, like 2026-12-24 18:00 Dinner.
+
+Q: How do I get back to GNOME?
+K: gnome other desktop return switch
+A: Ctrl+Alt+F2 is GNOME (when it runs on that console); Ctrl+Alt+Backspace ends Panorama.
+
+Q: How do I start the apps I had open in GNOME?
+K: continue gnome apps again restore
+A: MOD+Space, then > panorama-continue --start.
+
+Q: How do I change how big apps draw?
+K: canvas scale text size font small large dpi
+A: Settings (MOD+,), the App canvas row: 1080p, 900p and 720p (larger), screen, or front (the big block 1:1).
+
+Q: How do I lay windows out freely?
+K: free floating overlap manual layout grid
+A: MOD+G switches between the grid and free layout; MOD+A is the automatic grid.
+
+Q: How do I update Panorama?
+K: upgrade new version build reload
+A: MOD+U starts the new build in place: the same layout; apps restart.
+
+Q: What do the screen corners do?
+K: corner hot corners
+A: Rest the pointer in one: top left the overview, top right power, bottom right the calendar, bottom left the start menu or search.
+
+Q: How do I use the edge bars with the keyboard?
+K: bars dock favourites keyboard arrows taskbar edge
+A: MOD+B shows all edge bars; then Down picks the favourites (bottom), Right the system bar, Left the files and running apps. Arrows move along it, Enter opens, Escape closes.
+
+Q: Does Panorama work with a touch screen?
+K: touch screen tablet finger tap
+A: Yes. Apps get touch directly; on Panorama's own parts (bars, start menu, tiles, the desktop) a tap is a click and a drag is a drag.
+
+Q: How do I zoom or grow a window with the touchpad?
+K: touchpad pinch zoom gesture swipe trackpad
+A: Hold MOD and pinch out to grow the window under the pointer, in to shrink it. Without MOD the pinch goes to the app (browsers zoom).
+
+Q: Why does text in Arabic, Hindi or Chinese show as boxes?
+K: font script boxes tofu arabic hindi devanagari chinese japanese korean harfbuzz
+A: Install the font for that script (Noto Sans Arabic, Noto Sans Devanagari, Noto Sans CJK); Panorama picks the right font by itself. Joined scripts need Panorama built with harfbuzz (see BUILD.md).
+
+Q: What if the terminal does not open?
+K: terminal fails crash dies closes foot missing
+A: Panorama tries the next installed terminal by itself when one dies at start. Ctrl+Alt+T always tries again.
+
+Q: The screen went black after a graphics crash. What now?
+K: gpu crash black screen driver hang dead
+A: panorama-session notices a failed graphics driver and says so on the console and in ~/.cache/panorama/gpu-dead. Only a restart helps then: sudo reboot from a console (Ctrl+Alt+F3), or the power button. Ctrl+Alt+F2 may still reach GNOME. After a plain crash Panorama starts again by itself, the second time in safe mode.
+
+Q: Can I use Panorama on X11?
+K: x11 xorg xinit window manager startx
+A: Yes, as a simpler window manager: put "exec panorama-x11" in ~/.xinitrc. It tiles the same way, without the Wayland-only parts.
+
+Q: What does the clock show besides the time?
+K: clock agenda services timers failed coming up
+A: The date, the next agenda entries from ~/.config/panorama/agenda, upcoming system timers and any failed services.

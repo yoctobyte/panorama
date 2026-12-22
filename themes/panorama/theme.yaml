@@ -1,0 +1,4 @@
+# Panorama's own look. Everything here is also built in (src/theme.c), so
+# this file only names it; `panorama-theme dump panorama` shows every value.
+name: Panorama
+description: dark, flat, a blue accent

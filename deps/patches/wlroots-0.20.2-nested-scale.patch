@@ -1,0 +1,199 @@
+diff -ru wlroots-0.20.2/backend/wayland/backend.c wlroots-0.20.2.new/backend/wayland/backend.c
+--- wlroots-0.20.2/backend/wayland/backend.c	2026-07-07 23:46:09.000000000 +0200
++++ wlroots-0.20.2.new/backend/wayland/backend.c	2026-12-04 19:57:34.431581259 +0100
+@@ -356,7 +356,7 @@
+ 
+ 	if (strcmp(iface, wl_compositor_interface.name) == 0) {
+ 		wl->compositor = wl_registry_bind(registry, name,
+-			&wl_compositor_interface, 4);
++			&wl_compositor_interface, version < 6 ? version : 6);
+ 	} else if (strcmp(iface, wl_seat_interface.name) == 0) {
+ 		uint32_t target_version = version;
+ 		if (version < 5) {
+diff -ru wlroots-0.20.2/backend/wayland/output.c wlroots-0.20.2.new/backend/wayland/output.c
+--- wlroots-0.20.2/backend/wayland/output.c	2026-07-07 23:46:09.000000000 +0200
++++ wlroots-0.20.2.new/backend/wayland/output.c	2026-12-04 19:57:34.435508202 +0100
+@@ -790,6 +790,15 @@
+ 			return false;
+ 		}
+ 
++		/* a host at 200%: the buffer is in the host's pixels */
++		int32_t s = output->scale > 0 ? output->scale : 1;
++		if (wlr_buffer->width % s != 0 || wlr_buffer->height % s != 0) {
++			s = 1;
++		}
++		if (s != output->buffer_scale) {
++			wl_surface_set_buffer_scale(output->surface, s);
++			output->buffer_scale = s;
++		}
+ 		wl_surface_attach(output->surface, buffer->wl_buffer, 0, 0);
+ 		damage_surface(output->surface, damage);
+ 	}
+@@ -908,15 +917,20 @@
+ 	struct wlr_wl_output *output = get_wl_output_from_output(wlr_output);
+ 	struct wlr_wl_backend *backend = output->backend;
+ 
+-	output->cursor.hotspot_x = hotspot_x;
+-	output->cursor.hotspot_y = hotspot_y;
+-
+ 	if (output->cursor.surface == NULL) {
+ 		output->cursor.surface =
+ 			wl_compositor_create_surface(backend->compositor);
+ 	}
+ 	struct wl_surface *surface = output->cursor.surface;
+ 
++	/* the cursor at the output's pixel scale, like its picture */
++	int32_t s = output->buffer_scale > 0 ? output->buffer_scale : 1;
++	if (wlr_buffer != NULL && (wlr_buffer->width % s != 0 || wlr_buffer->height % s != 0)) {
++		s = 1;
++	}
++	output->cursor.hotspot_x = hotspot_x / s;
++	output->cursor.hotspot_y = hotspot_y / s;
++
+ 	if (wlr_buffer != NULL) {
+ 		struct wlr_wl_buffer *buffer =
+ 			get_or_create_wl_buffer(output->backend, wlr_buffer);
+@@ -924,6 +938,7 @@
+ 			return false;
+ 		}
+ 
++		wl_surface_set_buffer_scale(surface, s);
+ 		wl_surface_attach(surface, buffer->wl_buffer, 0, 0);
+ 		wl_surface_damage_buffer(surface, 0, 0, INT32_MAX, INT32_MAX);
+ 		wl_surface_commit(surface);
+@@ -1038,12 +1053,13 @@
+ 
+ 	int32_t req_width = output->wlr_output.width;
+ 	int32_t req_height = output->wlr_output.height;
++	/* the host asks in its logical size: the output is in its pixels */
+ 	if (output->requested_width > 0) {
+-		req_width = output->requested_width;
++		req_width = output->requested_width * output->scale;
+ 		output->requested_width = 0;
+ 	}
+ 	if (output->requested_height > 0) {
+-		req_height = output->requested_height;
++		req_height = output->requested_height * output->scale;
+ 		output->requested_height = 0;
+ 	}
+ 
+@@ -1129,6 +1145,7 @@
+ 	wlr_output_set_description(wlr_output, description);
+ 
+ 	output->surface = surface;
++	output->scale = output->buffer_scale = 1;
+ 	output->backend = backend;
+ 	wl_list_init(&output->presentation_feedbacks);
+ 
+@@ -1154,6 +1171,47 @@
+ 	}
+ }
+ 
++static void surface_handle_enter(void *data, struct wl_surface *surface,
++		struct wl_output *wl_output) {
++}
++
++static void surface_handle_leave(void *data, struct wl_surface *surface,
++		struct wl_output *wl_output) {
++}
++
++/* The host's scale (200% GNOME: 2): the output gets the window's real
++ * pixel size, the buffer is set to that scale at the next commit. */
++static void surface_handle_preferred_buffer_scale(void *data,
++		struct wl_surface *surface, int32_t factor) {
++	struct wlr_wl_output *output = data;
++	if (factor < 1 || factor == output->scale) {
++		return;
++	}
++	int32_t old = output->buffer_scale > 0 ? output->buffer_scale : 1;
++	int32_t lw = output->wlr_output.width / old, lh = output->wlr_output.height / old;
++	output->scale = factor;
++	wlr_log(WLR_INFO, "Host surface scale %d: output %dx%d", factor, lw * factor, lh * factor);
++	if (!output->wlr_output.enabled || lw <= 0 || lh <= 0) {
++		return;
++	}
++	struct wlr_output_state state;
++	wlr_output_state_init(&state);
++	wlr_output_state_set_custom_mode(&state, lw * factor, lh * factor, 0);
++	wlr_output_send_request_state(&output->wlr_output, &state);
++	wlr_output_state_finish(&state);
++}
++
++static void surface_handle_preferred_buffer_transform(void *data,
++		struct wl_surface *surface, uint32_t transform) {
++}
++
++static const struct wl_surface_listener surface_listener = {
++	.enter = surface_handle_enter,
++	.leave = surface_handle_leave,
++	.preferred_buffer_scale = surface_handle_preferred_buffer_scale,
++	.preferred_buffer_transform = surface_handle_preferred_buffer_transform,
++};
++
+ struct wlr_output *wlr_wl_output_create(struct wlr_backend *wlr_backend) {
+ 	struct wlr_wl_backend *backend = get_wl_backend_from_backend(wlr_backend);
+ 	if (!backend->started) {
+@@ -1174,6 +1232,7 @@
+ 	}
+ 
+ 	output->own_surface = true;
++	wl_surface_add_listener(output->surface, &surface_listener, output);
+ 
+ 	output->xdg_surface =
+ 		xdg_wm_base_get_xdg_surface(backend->xdg_wm_base, output->surface);
+diff -ru wlroots-0.20.2/backend/wayland/pointer.c wlroots-0.20.2.new/backend/wayland/pointer.c
+--- wlroots-0.20.2/backend/wayland/pointer.c	2026-07-07 23:46:09.000000000 +0200
++++ wlroots-0.20.2.new/backend/wayland/pointer.c	2026-12-04 19:57:34.435842822 +0100
+@@ -92,8 +92,8 @@
+ 	struct wlr_pointer_motion_absolute_event event = {
+ 		.pointer = &pointer->wlr_pointer,
+ 		.time_msec = time,
+-		.x = wl_fixed_to_double(sx) / wlr_output->width,
+-		.y = wl_fixed_to_double(sy) / wlr_output->height,
++		.x = wl_fixed_to_double(sx) * pointer->output->buffer_scale / wlr_output->width,
++		.y = wl_fixed_to_double(sy) * pointer->output->buffer_scale / wlr_output->height,
+ 	};
+ 	wl_signal_emit_mutable(&pointer->wlr_pointer.events.motion_absolute, &event);
+ }
+diff -ru wlroots-0.20.2/backend/wayland/seat.c wlroots-0.20.2.new/backend/wayland/seat.c
+--- wlroots-0.20.2/backend/wayland/seat.c	2026-07-07 23:46:09.000000000 +0200
++++ wlroots-0.20.2.new/backend/wayland/seat.c	2026-12-04 19:57:34.436200839 +0100
+@@ -121,8 +121,8 @@
+ 	 */
+ 	struct wlr_wl_output *output, *tmp;
+ 	wl_list_for_each_safe(output, tmp, &seat->backend->outputs, link) {
+-		*sx = wl_fixed_to_double(x) / output->wlr_output.width;
+-		*sy = wl_fixed_to_double(y) / output->wlr_output.height;
++		*sx = wl_fixed_to_double(x) * output->buffer_scale / output->wlr_output.width;
++		*sy = wl_fixed_to_double(y) * output->buffer_scale / output->wlr_output.height;
+ 		return; // Choose the first output in the list
+ 	}
+ 
+diff -ru wlroots-0.20.2/backend/wayland/tablet_v2.c wlroots-0.20.2.new/backend/wayland/tablet_v2.c
+--- wlroots-0.20.2/backend/wayland/tablet_v2.c	2026-07-07 23:46:09.000000000 +0200
++++ wlroots-0.20.2.new/backend/wayland/tablet_v2.c	2026-12-04 19:57:34.436645043 +0100
+@@ -534,8 +534,8 @@
+ 	struct wlr_wl_output *output = tool->output;
+ 	assert(output);
+ 
+-	tool->x = wl_fixed_to_double(x) / output->wlr_output.width;
+-	tool->y = wl_fixed_to_double(y) / output->wlr_output.height;
++	tool->x = wl_fixed_to_double(x) * output->buffer_scale / output->wlr_output.width;
++	tool->y = wl_fixed_to_double(y) * output->buffer_scale / output->wlr_output.height;
+ }
+ 
+ static void handle_tablet_tool_pressure(void *data,
+diff -ru wlroots-0.20.2/include/backend/wayland.h wlroots-0.20.2.new/include/backend/wayland.h
+--- wlroots-0.20.2/include/backend/wayland.h	2026-07-07 23:46:09.000000000 +0200
++++ wlroots-0.20.2.new/include/backend/wayland.h	2026-12-04 19:57:34.430972015 +0100
+@@ -114,6 +114,10 @@
+ 	// 0 if not requested
+ 	int32_t requested_width, requested_height;
+ 
++	// the host's preferred buffer scale (wl_surface v6), and the one set on
++	// the surface with the last buffer (1 when the size does not divide)
++	int32_t scale, buffer_scale;
++
+ 	uint32_t configure_serial;
+ 	bool has_configure_serial;
+ 	bool configured;
