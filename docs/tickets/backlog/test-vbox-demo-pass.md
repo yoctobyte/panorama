@@ -23,4 +23,4 @@ Covers, in the VM:
 - two screens on DRM (test-two-screens-nested covers nested only)
 
 ## Log
-- 2026-12-23 owner: "testing VMs are on borg". VM built and checked headless: both screens in Panorama's layout, foot/clock/help drawn, offline boot from the cache. Found on the way: the Alpine build failed on musl (shape.c lacked stdint.h), and GitLab now serves libinput's archive bzip2-compressed (pins for generated archives now check the tar stream). Waiting for a sitting by the owner.
+- 2026-12-23 owner: the test VMs live on the test PC. VM built and checked headless: both screens in Panorama's layout, foot/clock/help drawn, offline boot from the cache. Found on the way: the Alpine build failed on musl (shape.c lacked stdint.h), and GitLab now serves libinput's archive bzip2-compressed (pins for generated archives now check the tar stream). Waiting for a sitting by the owner.

@@ -176,4 +176,4 @@ Status:
 | 113 | U | A user guide in docs/ that matches today's features. | done (docs/GUIDE.md) |
 | 114 | U | Win32 windows (rainyday's NNT) behave as on Windows: absolute positions, popups, z-order, owned windows, activation, frames drawn by the app. A dedicated desktop can grant what plain Wayland/X11 WMs refuse. | ticket feature-nnt-windows (owner 2026-12-07) |
 | 115 | U | Panorama as a Nodisx desktop choice: a pinned-source recipe built on the target by pxx (owner's Frankenstein principle, nodisx DESIGN.md 140c832). Nodisx desktops are X plus a window manager, so panorama-x11 first; the Wayland Panorama (wlroots, no Xwayland, pixman) later and optional. | ticket feature-nodisx-recipe (the ISO session 2026-12-22) |
-| 116 | U | Tests that need a person at the screen run in a VirtualBox VM on the owner's test PC (owner 2026-12-23: "testing VMs are on borg"): the Alpine demo, two screens, offline boot. | in progress (test-vbox-demo-pass) |
+| 116 | U | Tests that need a person at the screen run in a VirtualBox VM on the owner's test PC (owner, 2026-12-23): the Alpine demo, two screens, offline boot. | in progress (test-vbox-demo-pass) |
