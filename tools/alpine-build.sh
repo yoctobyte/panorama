@@ -36,7 +36,7 @@ trap umount_all EXIT
 bind() { $SUDO mkdir -p "$2"; $SUDO mount --bind "$1" "$2"; mounted="$2 $mounted"; }
 
 setup() {
-	[ -d "$W/src/wlroots-0.20.2" ] || "$ROOT/tools/ref-deps.sh" fetch
+	"$ROOT/tools/ref-deps.sh" fetch   # idempotent: fetched, checked, patched once
 	if [ ! -f "$R/etc/alpine-release" ]; then
 		[ -f "$MINI" ] || curl -sSLf -o "$MINI" https://dl-cdn.alpinelinux.org/alpine/v$VER/releases/x86_64/$(basename "$MINI")
 		[ -n "${ALPINE_MINIROOTFS:-}" ] || echo "$MINI_SHA  $MINI" | sha256sum -c --quiet
