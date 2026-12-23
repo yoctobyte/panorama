@@ -15,7 +15,12 @@ grep -v '^#' "$ROOT/deps/pins" | while read -r name ver url sha; do
   [ -n "$name" ] || continue
   arc="$W/src/$name-$ver.tar.${url##*.tar.}"
   [ -f "$arc" ] || curl -sSLf -o "$arc" "$url"
-  echo "$sha  $arc" | sha256sum -c --quiet
+  case $sha in
+  tar:*) case $(head -c2 "$arc" | od -An -tx1 | tr -d ' \n') in
+         1f8b) un="gzip -dc" ;; 425a) un="bzip2 -dc" ;; fd37) un="xz -dc" ;; *) un=cat ;; esac
+         [ "$($un "$arc" | sha256sum | cut -d' ' -f1)" = "${sha#tar:}" ] || { echo "$arc: tar checksum FAILED" >&2; exit 1; } ;;
+  *) echo "$sha  $arc" | sha256sum -c --quiet ;;
+  esac
   [ -f "$W/src/.$name-$ver.unpacked" ] || { tar -C "$W/src" -xf "$arc" && touch "$W/src/.$name-$ver.unpacked"; }
 done
 
