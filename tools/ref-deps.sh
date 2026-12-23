@@ -1,7 +1,7 @@
 #!/bin/sh
 # Reference build (gcc, the labelled oracle) of Panorama's upstream deps.
 # Fetches the pinned sources (deps/pins), checks sha256, builds static
-# into work/ref/prefix. meson comes from a venv in work/tools (build-time only).
+# into work/ref/prefix (`fetch`: only fetch, check and patch the sources). meson comes from a venv in work/tools (build-time only).
 set -eu
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 W=$(readlink -f "$ROOT/work")
@@ -29,6 +29,9 @@ for pf in "$ROOT"/deps/patches/*.patch; do
   [ -n "$src" ] || { echo "no source for $pf" >&2; exit 1; }
   [ -f "$W/src/.$base.patched" ] || { patch -s -d "$src" -p1 < "$pf" && touch "$W/src/.$base.patched"; }
 done
+
+# tools/ref-deps.sh fetch: only the sources (for tools/alpine-build.sh)
+[ "${1:-}" != fetch ] || exit 0
 
 # wlroots: nested (wayland), X11, DRM + libinput (own console, through a
 # logind session) and headless backends, Xwayland, GLES2 + pixman
