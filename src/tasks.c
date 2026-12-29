@@ -16,6 +16,7 @@
 #include <unistd.h>
 #include <wlr/util/log.h>
 #include "tasks.h"
+#include "bars.h"
 #include "ui.h"
 #include "system.h"
 
@@ -121,8 +122,8 @@ void tasks_render(struct pano_server *server, struct wlr_render_pass *pass, stru
 	if (win->unresponsive) ui_rect(pass, strip, ox, oy, theme_color("tasks.panel.urgent.bg"));
 	char line[160];
 	const char *id = win_app_id(win) ? win_app_id(win) : "app";
-	const char *dot = strrchr(id, '.');
-	snprintf(line, sizeof(line), "%s  ·  %s%s", dot && dot[1] ? dot + 1 : id, tasks_summary(win),
+	const char *dot = strrchr(id, '.'), *name = bars_app_name(win_app_id(win));
+	snprintf(line, sizeof(line), "%s  ·  %s%s", name ? name : dot && dot[1] ? dot + 1 : id, tasks_summary(win),
 		win->unresponsive ? "  ·  close kills it" : "");
 	ui_text(pass, line, px, theme_color(win->unresponsive ? "tasks.urgent.fg" : "tasks.panel.fg"), strip.x + px / 2, strip.y + px / 3, ox, oy, strip.width - px, false);
 	if (!show) return;

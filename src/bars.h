@@ -16,6 +16,7 @@ bool bars_keyboard(void);
 bool bars_key(struct pano_server *server, xkb_keysym_t sym);
 /* a running app's icon name (its desktop file's Icon=, else its app_id) */
 const char *bars_app_icon(const char *app_id);
+const char *bars_app_name(const char *app_id);
 /* the favourites (launchers), for the start menu; false past the last */
 bool bars_launcher(int i, const char **name, const char **exec, const char **icon);
 void bars_show_all(struct pano_server *server, bool on);

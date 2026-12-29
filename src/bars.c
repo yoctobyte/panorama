@@ -180,25 +180,44 @@ static const char *app_label(struct pano_window *w) {
 	const char *id = win_app_id(w);
 	if (id && !strncmp(id, "panorama-", 9) && win_title(w) && *win_title(w)) return win_title(w);   /* our own apps */
 	if (id && *id) {
+		const char *name = bars_app_name(id);
+		if (name) return name;
 		const char *dot = strrchr(id, '.');
 		return dot && dot[1] ? dot + 1 : id;
 	}
 	return win_title(w) && *win_title(w) ? win_title(w) : "window";
 }
 
-/* A running app's icon: its desktop file's Icon=, else its app_id. */
-const char *bars_app_icon(const char *app_id) {
-	static struct { char id[128]; char icon[256]; } memo[32];
+/* A running app's desktop file, read once: its Icon= (else the app_id)
+ * and its Name= (empty: none). */
+struct app_memo { char id[128]; char icon[256]; char name[64]; bool indexed; };
+static struct app_memo *app_memo(const char *app_id) {
+	static struct app_memo memo[32];
 	static int nmemo;
-	if (!app_id || !*app_id) return NULL;
-	for (int i = 0; i < nmemo; i++) if (strcmp(memo[i].id, app_id) == 0) return memo[i].icon;
-	int i = nmemo < 32 ? nmemo++ : 31;
-	char name[64], exec[256];
+	int i = 0;
+	while (i < nmemo && strcmp(memo[i].id, app_id) != 0) i++;
+	if (i < nmemo && memo[i].indexed) return &memo[i];
+	if (i == nmemo) i = nmemo < 32 ? nmemo++ : 31;
+	/* read before the app index was in: read again once it is */
+	memo[i].indexed = search_apps_ready();
+	char exec[256];
 	snprintf(memo[i].id, sizeof(memo[i].id), "%s", app_id);
-	if (!read_desktop(app_id, name, sizeof(name), exec, sizeof(exec), memo[i].icon, sizeof(memo[i].icon)) || !memo[i].icon[0]) {
+	memo[i].name[0] = 0;
+	if (!read_desktop(app_id, memo[i].name, sizeof(memo[i].name), exec, sizeof(exec), memo[i].icon, sizeof(memo[i].icon)) || !memo[i].icon[0]) {
 		snprintf(memo[i].icon, sizeof(memo[i].icon), "%s", app_id);
 	}
-	return memo[i].icon;
+	return &memo[i];
+}
+
+const char *bars_app_icon(const char *app_id) {
+	return app_id && *app_id ? app_memo(app_id)->icon : NULL;
+}
+
+/* "Firefox" for firefox, "Mousepad" for org.xfce.mousepad; NULL: no Name= */
+const char *bars_app_name(const char *app_id) {
+	if (!app_id || !*app_id) return NULL;
+	struct app_memo *m = app_memo(app_id);
+	return m->name[0] ? m->name : NULL;
 }
 
 static void glyph_of(const char *label, char *out) {

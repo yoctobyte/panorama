@@ -135,14 +135,18 @@ static void outline(struct wlr_render_pass *pass, struct pano_rect r, double ox,
 	}
 }
 
-/* A sleeping snapshot tile: dimmed, with its age (56, 59). */
-static void snapshot_mark(struct wlr_render_pass *pass, struct pano_window *w, double ox, double oy, uint64_t ms) {
+/* A sleeping snapshot tile: dimmed, with its age (56, 59). The age only
+ * where it tells something: not in the overview (its strip says what the
+ * window is), not when everything is drawn on the CPU (every small tile is
+ * a snapshot then). */
+static void snapshot_mark(struct wlr_render_pass *pass, struct pano_window *w, double ox, double oy, uint64_t ms, bool age) {
 	struct wlr_box b = { (int)lround(w->cur.x - ox), (int)lround(w->cur.y - oy), (int)lround(w->cur.w), (int)lround(w->cur.h) };
 	/* snapshot.dim/bg/fg; unthemed, the exact colours of before */
 	bool themed = theme_has("snapshot.dim") || theme_has("snapshot.bg");
 	struct wlr_render_color dim = { 0, 0, 0, 0.35f }, bg = { 0, 0, 0, 0.7f };
 	if (themed) { dim = ui_color(theme_color("snapshot.dim")); bg = ui_color(theme_color("snapshot.bg")); }
 	wlr_render_pass_add_rect(pass, &(struct wlr_render_rect_options){ .box = b, .color = dim });
+	if (!age) return;
 	char label[48];
 	snprintf(label, sizeof(label), "snapshot  %llus", (unsigned long long)((ms - w->frozen_since_ms) / 1000));
 	int px = (int)fmax(12, w->cur.h / 14);
@@ -256,7 +260,7 @@ void output_frame(struct wl_listener *listener, void *data) {
 		}
 		frame_render(pass, w, ox, oy);
 		render_window(pass, wlr_output, w, ox, oy);
-		if (w->frozen) snapshot_mark(pass, w, ox, oy, ns / 1000000);
+		if (w->frozen) snapshot_mark(pass, w, ox, oy, ns / 1000000, !server->cpu_render && !tasks_show(server));
 		tasks_render(server, pass, w, ox, oy, wlr_output->height / 1080.0);
 		if (w == sh->focus && !sh->fullscreen && !w->nnt) {   /* NNT: its own frame shows it */
 			outline(pass, w->cur, ox, oy, (int)theme_size("focus.width"), FOCUS);
