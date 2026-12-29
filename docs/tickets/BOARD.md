@@ -38,10 +38,12 @@ Waiting:
 - **test-two-screens-nested**: WLR_WL_OUTPUTS=2: drag an app across; close one screen's window (apps move to the other).
 - **test-x11-apps-nested**: Typing with a real keyboard, menus by mouse, firefox/gimp as X11.
 
-## later (3)
+## later (5)
 
+- **feature-alpine-package** (ideas 117): An APKBUILD: Alpine supplies Mesa, libinput, seatd, Xwayland; the patched wlroots 0.20.2 stays static; session script and a terminal included.
 - **feature-gpu-coadapt** (ideas 108): Share GPU memory with GNOME and the AI services: Panorama can give memory back (one app in front, the rest as snapshots) and take what is free.
 - **feature-restart-keeps-apps**: Wayland apps die with their compositor; Qt/KDE have a reconnect protocol, GTK not yet.
 - **feature-vulkan-renderer**: wlroots' Vulkan renderer for Panorama (glslang at build time).
+- **test-nodisx-x11-screen** (ideas 118, 115): The Nodisx recipe passed under Xvfb; test it on a real X server on a screen, on Linux and on Rainyday.
 
 ## done (81), rejected (0): see the folders
