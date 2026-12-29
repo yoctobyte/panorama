@@ -561,11 +561,14 @@ static void keyboard_handle_key(struct wl_listener *listener, void *data) {
 		}
 		return;
 	}
-	if (!handled && (bars_all() || server->shell->tiles[TILE_HELP].on) && event->state == WL_KEYBOARD_KEY_STATE_PRESSED) {
+	if (!handled && (bars_all() || server->shell->tiles[TILE_HELP].on || server->shell->in_overview) &&
+			event->state == WL_KEYBOARD_KEY_STATE_PRESSED) {
 		const xkb_keysym_t *syms;
 		int n = xkb_state_key_get_syms(kb->wlr_keyboard->xkb_state, keycode, &syms);
 		if (n > 0 && syms[0] == XKB_KEY_Escape) {
-			if (server->shell->tiles[TILE_HELP].on) {
+			if (server->shell->in_overview) {
+				shell_toggle_overview(server, NULL);   /* Escape leaves the overview, as MOD+Tab */
+			} else if (server->shell->tiles[TILE_HELP].on) {
 				shell_toggle_tile(server, TILE_HELP);
 			} else {
 				bars_show_all(server, false);

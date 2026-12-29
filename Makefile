@@ -154,6 +154,7 @@ check: all $(OUT)/vptr $(OUT)/theme_canvas_test
 	tests/howto.sh
 	tests/walk.sh
 	tests/barkeys.sh
+	tests/overview.sh
 	tests/gestures.sh
 	tests/decide.sh
 	tests/orphans.sh

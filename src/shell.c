@@ -1156,6 +1156,8 @@ void shell_move_to_screen(struct pano_window *win, struct pano_shell *to) {
 
 void shell_next_screen(struct pano_window *win, int dir) {
 	if (!win || !win->sh || !win->sh->output) return;
+	/* out of the overview first: it would keep the window's place empty */
+	if (win->sh->in_overview && win->sh == win->server->shell) shell_toggle_overview(win->server, NULL);
 	struct wl_list *head = &win->server->outputs, *l = &win->sh->output->link;
 	l = dir > 0 ? l->next : l->prev;
 	if (l == head) l = dir > 0 ? l->next : l->prev;
