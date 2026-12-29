@@ -14,3 +14,4 @@ the plain grid; 3 a "+n" stack cell besides the quarters.
 ## Log
 - 2026-12-04 filed from IDEAS 12 and 15 (open questions, never ticketed)
 - 2026-12-04 ready as a setting (poke: the owner's answer a config change): big_blocks = one (today, default) | marked (choice 2: in the grid layout marked windows, MOD+S, grow and shrink together; auto layout keeps one front block). Choice 3 (a "+n" stack) not built: shared cells (68) cover it for now. tests/decide.sh.
+- 2026-12-29 owner: needs user testing and feedback; later.

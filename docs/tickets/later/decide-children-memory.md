@@ -14,3 +14,4 @@ per focus window, restored with it; 3 also its own secondary windows
 ## Log
 - 2026-12-04 filed from IDEAS 23 (an open question, never ticketed)
 - 2026-12-04 ready as a setting: children = shared (today, default) | per_window (choice 2: a MOD+K mark belongs to the window in front before; scene 3 shows that window's children only) | per_window_app (choice 3: its own other windows too). tests/decide.sh.
+- 2026-12-29 owner: needs user testing and feedback; later.

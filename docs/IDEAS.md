@@ -103,7 +103,7 @@ Status:
 | # | By | Idea | Status |
 |---|---|---|---|
 | 44 | C | Several monitors: one layout per screen, or one desktop over all? || in, built: one layout per screen (user: style per monitor); MOD+O or a drag moves an app over |
-| 45 | C | Workspaces (several sets of tiles), or is the grid enough? | ? |
+| 45 | C | Workspaces (several sets of tiles), or is the grid enough? | not now (owner 2026-12-29; decide-workspaces in later) |
 | 46 | C | Which apps to try it with first: terminal, browser, video player, editor? | ? |
 | 47 | C | Touch as well as keyboard and pointer? | ? |
 
