@@ -176,7 +176,7 @@ static struct wlr_box bar_box(struct wlr_box sb, int i, bool slide) {
 	return b;
 }
 
-static const char *app_label(struct pano_window *w) {
+const char *bars_window_label(struct pano_window *w) {
 	const char *id = win_app_id(w);
 	if (id && !strncmp(id, "panorama-", 9) && win_title(w) && *win_title(w)) return win_title(w);   /* our own apps */
 	if (id && *id) {
@@ -493,7 +493,7 @@ static void build_items(struct pano_server *server, struct wlr_box sb) {
 			shown++;
 			struct item *it = &B.items[W][n++];
 			memset(it, 0, sizeof(*it));
-			snprintf(it->label, sizeof(it->label), "%s", app_label(w));
+			snprintf(it->label, sizeof(it->label), "%s", bars_window_label(w));
 			glyph_of(it->label, it->glyph);
 			it->color = hue_color(win_app_id(w) ? win_app_id(w) : it->label);
 			const char *ic = bars_app_icon(win_app_id(w));
