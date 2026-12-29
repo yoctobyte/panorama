@@ -12,3 +12,4 @@ Building blocks there already: snapshot tiles (56), the render budget (budget.c)
 
 ## Log
 - 2026-11-29 filed for later
+- 2026-12-29 owner: plexus is not a test target; the target is real hardware with Panorama as the only window manager. The locker and the GPU questions are for later development steps; now: polish, use as is (experimental desktop, hopefully stable).

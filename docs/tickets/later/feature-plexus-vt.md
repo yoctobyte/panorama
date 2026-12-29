@@ -26,3 +26,4 @@ root); whether the local AI services stop while Panorama is in daily use.
 ## Log
 - 2026-11-29 prepared and tried in a scratch HOME, headless: install, start through panorama-vt and panorama-session, update in place (same pid, new build, layout kept). check on the real plexus: ready. Nothing installed in the real HOME.
 - 2026-11-29 owner: GDM entry yes (feature-gdm-entry, built); the GPU: later (feature-gpu-coadapt), not a blocker.
+- 2026-12-29 owner: plexus is not a test target; the target is real hardware with Panorama as the only window manager. The locker and the GPU questions are for later development steps; now: polish, use as is (experimental desktop, hopefully stable).
