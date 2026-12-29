@@ -32,4 +32,4 @@ split also helps pxx and an X11 mode later: feature-x11-wm-mode).
 
 ## Log
 - 2026-11-29 filed with update in place (feature-update-in-place)
-- 2026-12-29 owner: do it if doable, but it is mostly for testing; once stable it is not needed. Decided: option 2 as feature-shell-hot-reload (later, after the release), option 1 until then. Notes for the owner: crashes are already caught (panorama-session restarts, then safe mode), but a crash kills the apps either way, so hot reload helps updates, not crashes. In the X11 mode (panorama-x11) the apps belong to the X server: that WM restarts and takes its windows back already.
+- 2026-12-29 owner: do it if doable, but it is mostly for testing; once stable it is not needed. Decided: option 1; option 2 (feature-shell-hot-reload, later) only once development needs it (owner, same day: "this only complicates"). Notes for the owner: crashes are already caught (panorama-session restarts, then safe mode), but a crash kills the apps either way, so hot reload helps updates, not crashes. In the X11 mode (panorama-x11) the apps belong to the X server: that WM restarts and takes its windows back already.

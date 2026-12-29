@@ -14,3 +14,4 @@ structs; the headless test before loading stays.
 
 ## Log
 - 2026-12-29 owner: do it if doable; low priority, after the pxx + Rainyday release.
+- 2026-12-29 owner: no live reload: it only complicates; built once development needs it.
