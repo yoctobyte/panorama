@@ -1004,7 +1004,7 @@ int main(int argc, char *argv[]) {
 	if (!server.renderer && !getenv("WLR_RENDERER")) {
 		/* wlroots tries the CPU only when there is no GPU at all; a GPU
 		 * that cannot make a renderer (out of memory) gets the CPU here */
-		wlr_log(WLR_ERROR, "no GPU renderer (GPU memory full?): drawing on the CPU");
+		wlr_log(WLR_ERROR, "no GPU renderer (no usable GL driver, or GPU memory full): drawing on the CPU");
 		server.renderer = wlr_pixman_renderer_create();
 		server.gpu_full = true;
 	}

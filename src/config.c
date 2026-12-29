@@ -218,17 +218,25 @@ void settings_render(struct pano_server *server, struct wlr_render_pass *pass, d
 	int x = (int)lround(r.x + pad), y = (int)lround(r.y + pad);
 	ui_text(pass, "Settings", (int)lround(px * 1.5), theme_color("settings.title.fg"), x, y, ox, oy, 0, false);
 	ui_text(pass, "click a value to change it", (int)lround(px * 0.8), theme_color("settings.title.fg_dim"), x + (int)(px * 6.5), y + (int)(px * 0.6), ox, oy, 0, false);
-	double top = y + px * 2.8, rowh = (r.y + r.h - pad - top) / SET_COUNT;
-	int lw = (int)(b.width * 0.45);
+	double top = y + px * 2.8, avail = r.y + r.h - pad - top;
+	/* a small tile (a 1280x800 or 1366x768 screen): two columns, so a row
+	 * stays taller than its text */
+	int cols = avail / SET_COUNT < px * 1.4 ? 2 : 1, per = (SET_COUNT + cols - 1) / cols;
+	double rowh = avail / per, colw = (b.width - 2 * pad) / cols;
+	int lw = (int)(colw * (cols > 1 ? 0.5 : 0.45));
 	/* sizes in the tile's own unit: settings.row.text_size, settings.button.text_size
-	 * and height when the theme sets them; else in proportion to the tile */
+	 * and height when the theme sets them; else in proportion to the tile;
+	 * never taller than a row */
 	double tu = r.h / 1080.0;
-	int lpx = wmetric("settings", WK_ROW, WP_TEXT_SIZE, tu, px), vpx = wmetric("settings", WK_BUTTON, WP_TEXT_SIZE, tu, px);
-	int bh = wmetric("settings", WK_BUTTON, WP_HEIGHT, tu, (int)lround(rowh * 0.85));
+	int cap = (int)fmax(6, rowh * 0.8);
+	int lpx = (int)fmin(cap, wmetric("settings", WK_ROW, WP_TEXT_SIZE, tu, px));
+	int vpx = (int)fmin(cap, wmetric("settings", WK_BUTTON, WP_TEXT_SIZE, tu, px));
+	int bh = (int)fmin(rowh * 0.92, wmetric("settings", WK_BUTTON, WP_HEIGHT, tu, (int)lround(rowh * 0.85)));
 	for (int i = 0; i < SET_COUNT; i++) {
-		int ry = (int)lround(top + i * rowh);
-		ui_text(pass, defs[i].label, lpx, theme_color("settings.row.fg_dim"), x, ry, ox, oy, lw - px, false);
-		rows[i] = (struct wlr_box){ x + lw, ry - px / 4, b.width - 2 * (int)pad - lw, bh };
+		int cx = x + (int)lround((i / per) * colw), ry = (int)lround(top + (i % per) * rowh);
+		int gap = cols > 1 ? px : 0;
+		ui_text(pass, defs[i].label, lpx, theme_color("settings.row.fg_dim"), cx, ry, ox, oy, lw - px / 2, false);
+		rows[i] = (struct wlr_box){ cx + lw, ry - lpx / 4, (int)colw - lw - gap, bh };
 		ui_widget(pass, rows[i], ox, oy, tu, "settings", WK_BUTTON, W_NORMAL);
 		char v[160];
 		snprintf(v, sizeof(v), "%s  ›", values[i][0] ? values[i] : "(none installed)");

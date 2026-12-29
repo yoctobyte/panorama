@@ -17,8 +17,31 @@ void ui_rect(struct wlr_render_pass *pass, struct wlr_box b, double ox, double o
 	wlr_render_pass_add_rect(pass, &(struct wlr_render_rect_options){ .box = b, .color = ui_color(argb) });
 }
 
+/* s cut to fit max_w px, ending in "…": the longest prefix (whole UTF-8
+ * characters, no trailing space) that fits with it; s itself if it fits */
+static const char *fit(const char *s, int px, int max_w, char *out, size_t n) {
+	if (max_w <= 0 || text_width(s, px) <= max_w) return s;
+	size_t len = strlen(s), lo = 0, hi = len < n - 4 ? len : n - 4;
+	while (lo < hi) {   /* the largest prefix length that fits */
+		size_t mid = (lo + hi + 1) / 2;
+		while (mid > lo && ((unsigned char)s[mid] & 0xc0) == 0x80) mid--;   /* a character's start */
+		if (mid == lo) { hi = lo; break; }
+		memcpy(out, s, mid);
+		strcpy(out + mid, "…");
+		if (text_width(out, px) <= max_w) lo = mid; else hi = mid - 1;
+	}
+	while (lo > 0 && ((unsigned char)s[lo] & 0xc0) == 0x80) lo--;
+	while (lo > 0 && s[lo - 1] == ' ') lo--;
+	if (lo == 0) return s;   /* not even one character: clip as before */
+	memcpy(out, s, lo);
+	strcpy(out + lo, "…");
+	return out;
+}
+
 int ui_text(struct wlr_render_pass *pass, const char *s, int px, uint32_t argb, int x, int y,
 		double ox, double oy, int max_w, bool centre) {
+	char cut[512];
+	s = fit(s, px, max_w, cut, sizeof(cut));
 	struct wlr_texture *t = text_get(s, px, argb);
 	if (!t) return 0;
 	int w = (int)t->width;

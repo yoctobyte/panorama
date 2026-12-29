@@ -431,16 +431,14 @@ static void build_items(struct pano_server *server, struct wlr_box sb) {
 		bytes += bb;
 		frozen += w->frozen;
 		if (napps < 16) {
-			const char *id = win_app_id(w) ? win_app_id(w) : "?";
-			const char *dot = strrchr(id, '.');
-			snprintf(app[napps++], sizeof(app[0]), "%s%s  ·  %s  ·  %.0f MB", w->frozen ? "z " : "",
-				dot && dot[1] ? dot + 1 : id, w->budget_tile ? "tile (memory)" : render_name(window_render(w)), bb / (1024.0 * 1024));
+			snprintf(app[napps++], sizeof(app[0]), "%s  ·  %s  ·  %.0f MB", bars_window_label(w),
+				w->frozen ? "asleep" : w->budget_tile ? "tile (memory)" : render_name(window_render(w)), bb / (1024.0 * 1024));
 		}
 	}
 	snprintf(l[3], sizeof(l[3]), "%d apps, %d asleep", mapped, frozen);
-	if (server->gpu_full) snprintf(l[4], sizeof(l[4]), "GPU full, CPU drawing: ~ %.2f GB", bytes / (1024.0 * 1024 * 1024));
-	else if (server->cpu_render) snprintf(l[4], sizeof(l[4]), "No GPU: CPU drawing, memory ~ %.2f GB", bytes / (1024.0 * 1024 * 1024));
-	else snprintf(l[4], sizeof(l[4]), "GPU memory ~ %.2f GB", bytes / (1024.0 * 1024 * 1024));
+	/* short: the bar is narrow (it cut "GPU full, CPU drawing: ~ 0.06 GB") */
+	snprintf(l[4], sizeof(l[4]), "%s ~ %.2f GB", server->cpu_render || server->gpu_full ? "CPU drawing," : "GPU memory",
+		bytes / (1024.0 * 1024 * 1024));
 	for (int k = 0; k < 5 + napps; k++) {
 		int px = k < 5 ? 30 : 24;
 		if (y + (int)lround(px * u) > eb.y + eb.height) break;
