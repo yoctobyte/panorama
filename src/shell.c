@@ -233,13 +233,18 @@ static void arrange_free(struct pano_shell *sh, struct wlr_box sb) {
 		tl->rect = (struct pano_rect){ sb.x + sb.width * 0.68, ty, sb.width * 0.3, sb.height * 0.3 };
 		ty -= sb.height * 0.32;
 	}
+	/* new windows cascade from the ones already there (each new window
+	 * usually comes in its own arrange: counting only this pass put them
+	 * all on one spot, the top one hiding the rest) */
+	for_each_on(w, sh) if (w->has_free && w->visible) i++;
 	for_each_on(w, sh) {
 		if (!w->has_free) {
 			if (w->placed_once && w->visible) {
 				w->free = w->target;
 			} else {
-				w->free = (struct pano_rect){ sb.x + sb.width * 0.08 + sb.width * 0.03 * i,
-					sb.y + sb.height * 0.08 + sb.height * 0.03 * i, sb.width * 0.5, sb.height * 0.5 };
+				int c = i % 8;
+				w->free = (struct pano_rect){ sb.x + sb.width * 0.08 + sb.width * 0.03 * c,
+					sb.y + sb.height * 0.08 + sb.height * 0.04 * c, sb.width * 0.5, sb.height * 0.5 };
 				i++;
 			}
 			w->has_free = true;

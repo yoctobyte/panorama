@@ -12,9 +12,12 @@ out in IDEAS.md and CONCEPT.md.
   not shine.
 - It ignores what Rainyday and Nodisx can do today; they catch up. That
   makes the desktop a stress test for pxx and Rainyday.
-- Developed and tested on plexus, alongside its running desktop.
+- Developed on one desktop machine, nested inside its running desktop;
+  also run on other hardware (an AMD Radeon box on stock Alpine) and in
+  QEMU and VirtualBox VMs. The target is real hardware with Panorama as
+  the only desktop.
 
-## Platform: plexus
+## Development machine
 
 - An NVIDIA GTX 1660 Super (driver 580, with nvidia_drm modesetting), one
   4K screen at 60 Hz; Vulkan (libvulkan 1.4) and Mesa 26 are there.
@@ -131,7 +134,7 @@ panorama-bus is an org.freedesktop.impl.portal.Settings backend when it
 owns the session's names (not nested); appearance.c sends it the theme's
 values as `setting` lines. xdg-desktop-portal picks it for
 XDG_CURRENT_DESKTOP=Panorama through data/xdg-desktop-portal (installed
-by tools/plexus-vt gdm-install). tests/portal.sh runs a real portal on a
+by tools/plexus-vt gdm-install on the development machine). tests/portal.sh runs a real portal on a
 private bus.
 
 Native mirrors (optional; the socket stays the reference,
@@ -213,7 +216,7 @@ stops on a source, that is a pxx bug report (the stress test).
 
 ## Track: pragmatic (the owner, 2026-11-26)
 
-Panorama is tested the quickest way: on plexus's Linux, with NVIDIA's
+Panorama is tested the quickest way: on the development machine's Linux, with NVIDIA's
 driver, Mesa, and GNOME next to it. "Pragmatic" is about the choice of
 test environment only; the no-workaround rule still holds in the code.
 (The purist track, Nodisx, takes the desktop later.)

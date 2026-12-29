@@ -164,6 +164,10 @@ static double unit(struct wlr_box sb) { return sb.height / 2160.0; }   /* 1 = on
 static struct wlr_box bar_box(struct wlr_box sb, int i, bool slide) {
 	double u = unit(sb);
 	int nh = (int)lround(200 * u), ew = (int)lround(520 * u), ww = (int)lround(470 * u);   /* 2/3 of before (96) */
+	/* a theme with larger row text (contrast) gets a wider files bar, up to
+	 * half again, so names fit: the default text is 42% of a 64 u row */
+	double def_tpx = 64 * u * 0.42, tpx = wmetric("bars", WK_ROW, WP_TEXT_SIZE, u * 2, (int)lround(def_tpx));
+	if (def_tpx > 0 && tpx > def_tpx) ww = (int)lround(ww * fmin(1.5, tpx / def_tpx));
 	int top = (int)lround(220 * u);
 	double h = slide ? 1 - B.t[i] : 0;
 	struct wlr_box b;
@@ -456,7 +460,9 @@ static void build_items(struct pano_server *server, struct wlr_box sb) {
 	struct dirent **list = NULL;
 	int count = home ? scandir(home, &list, NULL, alphasort) : 0;
 	y = wb.y + (int)lround(40 * u);
-	int rowh = (int)lround(64 * u), pitch = rowh + (int)lround(6 * u);
+	/* bars.row.height when the theme sets it (in the drawing's unit, u * 2):
+	 * a theme with larger text and icons needs taller rows (contrast) */
+	int rowh = wmetric("bars", WK_ROW, WP_HEIGHT, u * 2, (int)lround(64 * u)), pitch = rowh + (int)lround(6 * u);
 	int running = 0;
 	wl_list_for_each(w, &server->windows, link) if (w->mapped && w->sh == server->shell) running++;
 	int rows = (wb.height - (int)lround(130 * u)) / pitch;   /* both lists, under two headings */

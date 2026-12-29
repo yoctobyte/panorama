@@ -30,7 +30,8 @@ heartbeat for 8 s) kills Panorama, and it always ends after [minutes]
 (default 5; 0 = no limit). After a crash or a hang it starts Panorama
 again (from the second time in safe mode), at most 3 times in 2 minutes.
 
-For daily use on plexus (IDEAS 101): `tools/plexus-vt check` (changes
+On the development machine (an Ubuntu 26.04 GNOME desktop, IDEAS 101),
+next to GNOME: `tools/plexus-vt check` (changes
 nothing), `tools/plexus-vt install` (a copy of the build under
 ~/.local/lib/panorama and `~/.local/bin/panorama-vt`), then Ctrl+Alt+F3,
 log in, `panorama-vt`. While it runs, `tools/plexus-vt update` builds,

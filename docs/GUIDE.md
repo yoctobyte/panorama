@@ -14,12 +14,18 @@ then type `?` and your question.
 
 ## Starting it
 
-- **From the login screen:** choose *Panorama (test)* in the session menu
-  (on plexus, after `tools/plexus-vt install`).
-- **On its own console, next to GNOME:** Ctrl+Alt+F3, log in, then
-  `panorama-vt` (or `~/panorama/tools/panorama-session [minutes]`).
-  Ctrl+Alt+F2 and F3 switch between GNOME and Panorama.
-- **In a window inside GNOME:** `make run`. Good for trying things out.
+- **As the only desktop, on its own console:** log in on a text console
+  and run `tools/panorama-session 0` from the source folder (0: no time
+  limit; without it, a first try ends after 5 minutes on its own).
+  Ctrl+Alt+Backspace ends it; after a crash it starts again, the second
+  time in safe mode. This is the main target: real hardware, Panorama
+  alone.
+- **Next to another desktop:** the same on a free console (Ctrl+Alt+F3);
+  Ctrl+Alt+F2 and F3 switch between them.
+- **From a login screen (GDM):** a *Panorama (test)* session entry;
+  `tools/plexus-vt gdm-install` adds it (written for the development
+  machine, an Ubuntu 26.04 GNOME desktop).
+- **In a window inside another desktop:** `make run`. Good for trying things out.
 - **On X11 (fallback):** put `exec panorama-x11` in `~/.xinitrc`. A simpler
   tiling window manager, without the Wayland-only parts.
 
